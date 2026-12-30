@@ -85,7 +85,7 @@ export function More() {
   return (
     <div className="flex flex-col gap-4">
       <TopBar icon={LayoutGrid} tone="slate" title="Plus" />
-      <div className="flex items-center gap-3 rounded-2xl bg-gradient-to-br from-brand-600 to-brand-500 p-4 text-white shadow-[0_16px_30px_-20px_rgba(29,78,216,0.9)]">
+      <div className="flex items-center gap-3 rounded-3xl bg-gradient-to-br from-brand-600 via-brand-700 to-[#1E3A8A] p-4 text-white shadow-[inset_0_2px_0_rgba(255,255,255,0.3),inset_0_-6px_0_rgba(0,0,0,0.2),0_24px_30px_-18px_rgba(30,58,138,0.75)]">
         <Avatar name={profile?.full_name || 'A'} />
         <div className="min-w-0"><div className="truncate font-bold">{profile?.full_name}</div><div className="truncate text-sm text-white/85">{workshop?.name} · {owner ? 'Propriétaire' : 'Employé'}</div></div>
       </div>
@@ -157,7 +157,7 @@ export function Subscription() {
   );
 
   const status = (
-    <Card className={a === 'active' ? '!border-transparent bg-gradient-to-br from-brand-600 to-brand-500 text-white' : a === 'trial' ? '!border-[#FDE68A] !bg-[#FFFBEB]' : '!border-amber-200 !bg-amber-50'}>
+    <Card className={a === 'active' ? '!border-transparent !bg-gradient-to-br from-brand-600 via-brand-700 to-[#1E3A8A] text-white !shadow-[inset_0_2px_0_rgba(255,255,255,0.3),inset_0_-6px_0_rgba(0,0,0,0.2),0_24px_30px_-18px_rgba(30,58,138,0.75)]' : a === 'trial' ? '!border-[#FDE68A] !bg-[#FFFBEB]' : '!border-amber-200 !bg-amber-50'}>
       <div className="mb-2"><IconTile icon={a === 'active' ? ShieldCheck : a === 'trial' ? Gift : AlertTriangle} tone={a === 'active' ? 'blue' : a === 'trial' ? 'gold' : 'orange'} solid={a !== 'active'} /></div>
       <div className="text-[11px] font-bold uppercase tracking-wider opacity-80">{a === 'active' ? 'Forfait actif' : a === 'trial' ? 'Essai gratuit' : a === 'expired' ? 'Accès expiré' : 'Suspendu'}</div>
       <div className="text-2xl font-extrabold">{a === 'active' ? planName(workshop.plan_id) : a === 'trial' ? `${daysLeft(workshop.trial_ends_at)} jours restants` : 'Choisissez un forfait'}</div>
@@ -194,7 +194,7 @@ export function Subscription() {
                 const tone = (['blue', 'violet', 'gold'] as const)[pi % 3]; const t = TONES[tone]; const sel = plan === p.id;
                 return (
                 <button key={p.id} onClick={() => setPlan(p.id)} aria-pressed={sel}
-                  className="relative flex flex-col gap-2 rounded-2xl border-2 bg-white p-4 text-left transition"
+                  className="press relative flex flex-col gap-2 rounded-3xl border-2 bg-white p-4 text-left shadow-[0_2px_0_#E2E8F0,0_22px_30px_-24px_rgba(15,23,42,0.45)]"
                   style={{ borderColor: sel ? t.fg : '#E2E8F0', boxShadow: sel ? `0 0 0 4px ${t.bg}` : undefined }}>
                   {pi === 1 && <span className="absolute -top-2.5 right-3 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold text-white" style={{ background: t.fg }}>Populaire</span>}
                   <div className="flex items-center gap-2.5"><IconTile icon={[User, Users, Crown][pi % 3]} tone={tone} size={38} solid={sel} /><span className="font-extrabold">{p.name}</span></div>
@@ -215,7 +215,7 @@ export function Subscription() {
               const n = numberOf(k);
               return (
                 <button key={k} disabled={!n} onClick={() => setMethod(k)} aria-pressed={method === k}
-                  className={`flex items-center gap-3 rounded-2xl border-2 bg-white p-3 text-left transition disabled:opacity-40 ${method === k ? 'border-brand-600 shadow-[0_0_0_4px_#E3EBFC]' : 'border-line'}`}>
+                  className={`press flex items-center gap-3 rounded-2xl border-2 bg-white p-3 text-left shadow-[inset_0_-3px_0_#F1F5F9] disabled:opacity-40 ${method === k ? 'border-brand-600 shadow-[0_0_0_4px_#E3EBFC]' : 'border-line'}`}>
                   <span className="grid h-10 w-10 place-items-center rounded-xl text-xs font-extrabold" style={{ background: METHODS[k].bg, color: METHODS[k].fg }}>{METHODS[k].short}</span>
                   <span className="flex-1"><span className="block font-bold">{METHODS[k].label}</span><span className="text-xs text-muted">{n ? 'Dépôt direct sur le numéro AtelierPro' : 'Non disponible pour le moment'}</span></span>
                   {method === k && <span className="grid h-7 w-7 place-items-center rounded-full bg-brand-600 text-white"><Check className="h-4 w-4" strokeWidth={3} /></span>}

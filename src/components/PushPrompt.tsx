@@ -68,7 +68,7 @@ export function NotifSettings() {
   };
   const t = on ? TONES.green : TONES.orange;
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-line bg-white p-4">
+    <div className="card3d flex items-center gap-3 rounded-3xl p-4">
       <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl" style={{ background: t.bg, color: t.fg }}>{on ? <BellRing className="h-5 w-5" /> : <BellOff className="h-5 w-5" />}</span>
       <div className="min-w-0 flex-1 text-sm"><div className="font-bold">Notifications sur ce téléphone</div><div className="text-muted">{text[state]}</div></div>
       {(state === 'on' || state === 'off') && <Button size="sm" variant={on ? 'ghost' : 'primary'} onClick={toggle} loading={busy}>{on ? 'Désactiver' : 'Activer'}</Button>}

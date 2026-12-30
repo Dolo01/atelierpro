@@ -4,9 +4,9 @@ import { Check, Ruler, Shirt, Sparkles, PackageCheck, Handshake, type LucideIcon
 import { supabase, errMsg } from '../../lib/supabase';
 import { must, useAuth, useLoad } from '../../lib/auth';
 import { appUrl, dateFr, money, STEPS } from '../../lib/format';
-import { TONES, STEP_TONES } from '../../lib/tones';
+import { TONES, STEP_TONES, tile3d } from '../../lib/tones';
 import { paidOf, type Client, type Order, type OrderPayment, type Quote } from '../../lib/types';
-import { Avatar, Button, Card, Chips, Empty, Field, Input, KV, List, Loading, Notice, Pill, Row, Section, Select, Sheet, Steps, TopBar, WhatsAppSheet, useToast } from '../../components/ui';
+import { Avatar, Button, Card, Chips, Empty, Field, Input, KV, List, Loading, Notice, Pill, Row, Section, Select, Sheet, Steps, Tilt, TopBar, WhatsAppSheet, useToast } from '../../components/ui';
 import { stepPill } from './Home';
 import { orderReceipt, ReceiptSheet } from '../../components/ReceiptSheet';
 import { useCanManage, useCanWrite, useTeam } from './Clients';
@@ -33,6 +33,8 @@ function ConfirmSheet({ open, onClose, title, text, onConfirm, busy }: { open: b
 const STEP_ICONS: LucideIcon[] = [Ruler, Scissors, Shirt, Sparkles, PackageCheck, Handshake];
 
 /** Suivi de fabrication : chaque étape a son icône et sa couleur. */
+const cx3 = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(' ');
+
 export function Timeline({ step }: { step: number }) {
   return (
     <ol className="flex flex-col">
@@ -41,9 +43,11 @@ export function Timeline({ step }: { step: number }) {
         const t = TONES[STEP_TONES[i]]; const I = STEP_ICONS[i];
         return (
           <li key={s} className="relative flex items-center gap-3 pb-3 last:pb-0">
-            {i < STEPS.length - 1 && <span className="absolute left-[19px] top-10 bottom-0 w-0.5 rounded" style={{ background: done ? t.fg : '#E2E8F0' }} />}
-            <span className="z-10 grid h-10 w-10 shrink-0 place-items-center rounded-xl"
-              style={{ background: done ? t.fg : now ? t.bg : '#F1F5F9', color: done ? '#FFFFFF' : now ? t.fg : '#94A3B8', boxShadow: now ? `0 0 0 3px #FFFFFF, 0 0 0 5px ${t.fg}` : undefined }}>
+            {i < STEPS.length - 1 && <span className="absolute left-[19px] top-10 bottom-0 w-1 rounded transition-colors duration-500" style={{ background: done ? t.fg : '#E2E8F0' }} />}
+            {/* Étape faite : pastille en relief qui « tombe » en place ; en cours : soulevée et qui pulse */}
+            <span key={done ? 'done' : now ? 'now' : 'off'} className={cx3('icon3d tabpop z-10 grid h-10 w-10 shrink-0 place-items-center rounded-xl', done && 'pop', now && 'pulse3d')}
+              style={done || now ? { ...tile3d(STEP_TONES[i]), transform: now ? 'translateY(-2px) scale(1.08)' : undefined, ...(now ? { boxShadow: `${tile3d(STEP_TONES[i]).boxShadow}, 0 0 0 4px ${t.bg}` } : {}) }
+                : { background: '#F1F5F9', color: '#94A3B8', boxShadow: 'inset 0 -3px 0 #E2E8F0' }}>
               {done ? <Check className="h-5 w-5" strokeWidth={3} /> : <I className="h-5 w-5" strokeWidth={2.1} />}
             </span>
             <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
@@ -176,14 +180,14 @@ export function OrderDetail() {
     <div className="flex flex-col gap-5">
       <TopBar icon={Scissors} tone="violet" title={o.number} back="/commandes"
         right={canWrite ? <Button size="sm" variant="ghost" onClick={openEdit}><Pencil className="h-4 w-4" />Modifier</Button> : undefined} />
-      <div className="rounded-2xl bg-gradient-to-br from-brand-600 to-brand-500 p-5 text-white shadow-[0_16px_30px_-20px_rgba(29,78,216,0.9)]">
+      <Tilt className="rounded-3xl bg-gradient-to-br from-brand-600 via-brand-700 to-[#1E3A8A] p-5 text-white" style={{ boxShadow: 'inset 0 2px 0 rgba(255,255,255,.3), inset 0 -6px 0 rgba(0,0,0,.2), 0 26px 30px -18px rgba(30,58,138,.75)' }}>
         <div className="text-xs font-bold uppercase tracking-wider text-white/80">{c.full_name}</div>
         <div className="mt-1 text-2xl font-extrabold">{o.title}</div>
         {o.fabric && <div className="text-sm text-white/85">{o.fabric}</div>}
         <div className="mt-4"><Steps step={o.step} light /></div>
         <div className="mt-2 flex justify-between text-sm"><span>{STEPS[o.step]}</span>{o.due_date && <span>Livraison {dateFr(o.due_date, { day: 'numeric', month: 'short' })}</span>}</div>
         <div className="mt-3 border-t border-white/20 pt-2 text-xs text-white/80">Créée le {dateFr(o.created_at, { day: 'numeric', month: 'long' })}{o.created_by_name ? ` par ${o.created_by_name}` : ''}{team.length > 1 ? ` · client suivi par ${responsible(c.assigned_to)}` : ''}</div>
-      </div>
+      </Tilt>
       {!canWrite && team.length > 1 && wsWritable && <Notice>Commande en lecture seule : ce client est suivi par {responsible(c.assigned_to)}. Seuls {responsible(c.assigned_to)} et le patron peuvent la modifier ou encaisser.</Notice>}
       <div className="grid gap-5 md:grid-cols-2">
         <Card>
@@ -328,7 +332,7 @@ export function QuoteDetail() {
     <div className="flex max-w-2xl flex-col gap-5">
       <TopBar icon={FileText} tone="violet" title={q.number} back="/commandes"
         right={editable ? <Button size="sm" variant="ghost" onClick={() => nav(`/devis/${q.id}/modifier`)}><Pencil className="h-4 w-4" />Modifier</Button> : undefined} />
-      <div className="rounded-2xl bg-gradient-to-br from-[#7C3AED] to-[#6D28D9] p-5 text-white shadow-[0_16px_30px_-20px_rgba(124,58,237,0.9)]">
+      <Tilt className="rounded-3xl bg-gradient-to-br from-[#7C3AED] to-[#5B21B6] p-5 text-white" style={{ boxShadow: 'inset 0 2px 0 rgba(255,255,255,.3), inset 0 -6px 0 rgba(0,0,0,.2), 0 26px 30px -18px rgba(91,33,182,.75)' }}>
         <div className="flex items-start justify-between gap-3">
           <button onClick={() => nav(`/clients/${c.id}`)} className="text-left text-xs font-bold uppercase tracking-wider text-white/80 hover:text-white">{c.full_name} ›</button>
           <span className="shrink-0 rounded-full bg-white px-0.5 py-0.5">{quotePill(q.status)}</span>
@@ -336,7 +340,7 @@ export function QuoteDetail() {
         <div className="mt-1 text-2xl font-extrabold">{q.title}</div>
         <div className="mt-3 text-3xl font-extrabold tabular-nums">{money(q.total)}</div>
         <div className="mt-1 text-sm text-white/85">Envoyé le {dateFr(q.created_at, { day: 'numeric', month: 'long' })}{q.created_by_name ? ` par ${q.created_by_name}` : ''}{q.responded_at ? ` · réponse le ${dateFr(q.responded_at, { day: 'numeric', month: 'long' })}` : ''}</div>
-      </div>
+      </Tilt>
       <Card>
         <h2 className="mb-2 font-bold">Détail</h2>
         {q.lines.map((l, i) => <KV key={i} k={l.label} v={money(l.amount)} />)}

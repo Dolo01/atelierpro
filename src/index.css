@@ -5,3 +5,34 @@
 html, body, #root { height: 100%; }
 body { @apply bg-canvas text-ink antialiased; font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif; }
 input[type="date"], input[type="time"] { min-height: 48px; }
+
+/* ---------- Style 3D : relief, profondeur, mouvement ---------- */
+.card3d { background:#fff; border:1px solid #E8EDF5; box-shadow: inset 0 1px 0 #fff, 0 2px 0 #E2E8F0, 0 22px 30px -24px rgba(15,23,42,.45); }
+.press { transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s, background-color .2s; }
+.press:active { transform: translateY(1px) scale(.98); }
+@media (hover: hover) { .press:hover { transform: translateY(-3px); } }
+.icon3d svg { filter: drop-shadow(0 2px 1px rgba(0,0,0,.22)); }
+.rise { animation: ap-rise .55s cubic-bezier(.2,.8,.2,1) both; }
+.rise > * { animation: ap-rise .55s cubic-bezier(.2,.8,.2,1) both; }
+.rise > *:nth-child(2) { animation-delay: .05s } .rise > *:nth-child(3) { animation-delay: .1s } .rise > *:nth-child(4) { animation-delay: .15s }
+.rise > *:nth-child(5) { animation-delay: .2s } .rise > *:nth-child(n+6) { animation-delay: .25s }
+.bar3d { position: relative; transform-origin: bottom; animation: ap-grow .9s cubic-bezier(.2,.8,.2,1) both; }
+.bar3d::before { content:""; position:absolute; left:3px; right:-5px; top:-6px; height:6px; background:inherit; filter:brightness(1.22); transform:skewX(-40deg); border-radius:3px 3px 0 0; }
+.bar3d::after { content:""; position:absolute; top:-3px; right:-6px; width:6px; bottom:0; background:inherit; filter:brightness(.72); transform:skewY(-40deg); border-radius:0 3px 3px 0; }
+.pop { animation: ap-pop .5s cubic-bezier(.3,1.6,.5,1) both; }
+.pulse3d { animation: ap-pulse 1.8s ease-in-out infinite; }
+.bell { animation: ap-ring 5s ease-in-out infinite; transform-origin: 50% 10%; }
+.bob { animation: ap-bob 3.2s ease-in-out infinite; }
+.spin-thread { animation: ap-thread 1.6s linear infinite; }
+.tabpop { transition: transform .3s cubic-bezier(.3,1.6,.5,1), background .3s, box-shadow .3s; }
+@keyframes ap-rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes ap-grow { from { transform: scaleY(0); } }
+@keyframes ap-pop { from { transform: scale(.4) rotate(-20deg); } }
+@keyframes ap-pulse { 50% { box-shadow: 0 0 0 7px rgba(124,58,237,.18); } }
+@keyframes ap-ring { 0%,84%,100% { transform: rotate(0) } 87% { transform: rotate(14deg) } 90% { transform: rotate(-12deg) } 93% { transform: rotate(8deg) } 96% { transform: rotate(-4deg) } }
+@keyframes ap-bob { 50% { transform: translateY(-6px) rotate(-3deg); } }
+@keyframes ap-thread { to { background-position: 0 24px; } }
+@media (prefers-reduced-motion: reduce) {
+  .rise, .rise > *, .bar3d, .pop, .pulse3d, .bell, .bob, .spin-thread { animation: none !important; }
+  .press, .tabpop { transition: none; }
+}

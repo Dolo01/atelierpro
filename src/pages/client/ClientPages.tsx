@@ -6,7 +6,7 @@ import { must, useAuth, useLoad } from '../../lib/auth';
 import { dateFr, displayPhone, MEASURES, money, normalizePhone, STEPS } from '../../lib/format';
 import { paidOf, type Client, type Measurement, type Order, type OrderPayment, type Quote, type Workshop } from '../../lib/types';
 import { avatarTone, TONES } from '../../lib/tones';
-import { Button, Card, Chips, IconTile, Empty, KV, List, Loading, Notice, Pill, Row, Section, Steps, TopBar, useToast } from '../../components/ui';
+import { Button, Card, Chips, IconTile, Empty, Tilt, KV, List, Loading, Notice, Pill, Row, Section, Steps, TopBar, useToast } from '../../components/ui';
 import { quotePill, Timeline } from '../tailor/Orders';
 import { stepPill } from '../tailor/Home';
 import { ChangePassword } from '../auth/AuthPages';
@@ -75,7 +75,7 @@ export function ClientHome() {
   const due = dueOf(orders);
   const lastM = f.keep(data.measures)[0];
   return (
-    <div className="flex flex-col gap-5">
+    <div className="rise flex flex-col gap-5">
       <div>
         <div className="text-sm text-muted">{f.multi ? `${data.workshops.length} ateliers vous suivent` : data.workshops[0]?.name}</div>
         <h1 className="text-2xl font-extrabold md:text-3xl">Bonjour {profile?.full_name?.split(' ')[0]}</h1>
@@ -91,7 +91,7 @@ export function ClientHome() {
       ))}
       <div className="grid gap-3 md:grid-cols-2">
         {open.map((o) => (
-          <button key={o.id} onClick={() => nav(`/espace/commandes/${o.id}`)} className="rounded-2xl bg-brand-600 p-5 text-left text-white">
+          <button key={o.id} onClick={() => nav(`/espace/commandes/${o.id}`)} className="press rounded-3xl bg-gradient-to-br from-brand-600 via-brand-700 to-[#1E3A8A] p-5 text-left text-white shadow-[inset_0_2px_0_rgba(255,255,255,0.3),inset_0_-6px_0_rgba(0,0,0,0.2),0_26px_30px_-18px_rgba(30,58,138,0.75)]">
             <div className="flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-wider text-white/80"><span className="shrink-0">{f.multi ? o.number : `Commande en cours · ${o.number}`}</span>{f.multi && <span className="min-w-0 truncate rounded-full bg-white/20 px-2 py-0.5 normal-case tracking-normal text-white">{f.name(o.workshop_id)}</span>}</div>
             <div className="mt-1 text-xl font-extrabold">{o.title}</div>
             <div className="mt-3"><Steps step={o.step} light /></div>
@@ -110,7 +110,7 @@ export function ClientHome() {
             const wo = data.orders.filter((o) => o.workshop_id === w.id);
             const c = contactLinks(w); const t = TONES[avatarTone(w.name)];
             return (
-              <div key={w.id} className="flex items-center gap-3 rounded-2xl border border-line bg-white p-3">
+              <div key={w.id} className="card3d press flex items-center gap-3 rounded-3xl p-3">
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl" style={{ background: t.bg, color: t.fg }}><Store className="h-5 w-5" /></span>
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-bold">{w.name}</div>
@@ -215,13 +215,13 @@ export function ClientOrder() {
   return (
     <div className="flex flex-col gap-4">
       <TopBar icon={Scissors} tone="indigo" title={o.number} back="/espace/commandes" />
-      <div className="rounded-2xl bg-gradient-to-br from-brand-600 to-brand-500 p-5 text-white shadow-[0_16px_30px_-20px_rgba(29,78,216,0.9)]">
+      <Tilt className="rounded-3xl bg-gradient-to-br from-brand-600 via-brand-700 to-[#1E3A8A] p-5 text-white" style={{ boxShadow: 'inset 0 2px 0 rgba(255,255,255,.3), inset 0 -6px 0 rgba(0,0,0,.2), 0 26px 30px -18px rgba(30,58,138,.75)' }}>
         <div className="text-xs font-bold uppercase tracking-wider text-white/80">{w.name}</div>
         <div className="mt-1 text-2xl font-extrabold">{o.title}</div>
         {o.fabric && <div className="text-sm text-white/85">{o.fabric}</div>}
         <div className="mt-4"><Steps step={o.step} light /></div>
         <div className="mt-2 flex justify-between text-sm"><span>{STEPS[o.step]}</span>{o.due_date && <span>Prévu le {dateFr(o.due_date, { day: 'numeric', month: 'short' })}</span>}</div>
-      </div>
+      </Tilt>
       <div className="grid gap-4 md:grid-cols-2">
         <Card><h2 className="mb-3 font-bold">Suivi de fabrication</h2><Timeline step={o.step} /></Card>
         <Card>
@@ -282,7 +282,7 @@ export function ClientPayments() {
     <div className="flex flex-col gap-5">
       <TopBar icon={Wallet} tone="green" title="Paiements" />
       {f.chips}
-      <div className="flex items-center gap-4 rounded-2xl bg-gradient-to-br from-brand-600 to-brand-500 p-4 text-white"><IconTile icon={Wallet} tone="gold" solid size={48} /><div><div className="text-[11px] font-bold uppercase tracking-wider text-brand-100">Reste à payer{f.current !== 'all' ? ` · ${f.name(f.current)}` : ''}</div><div className="text-2xl font-extrabold tabular-nums">{money(due)}</div></div></div>
+      <div className="flex items-center gap-4 rounded-3xl bg-gradient-to-br from-brand-600 via-brand-700 to-[#1E3A8A] p-4 text-white shadow-[inset_0_2px_0_rgba(255,255,255,0.3),inset_0_-6px_0_rgba(0,0,0,0.2),0_22px_28px_-18px_rgba(30,58,138,0.75)]"><IconTile icon={Wallet} tone="gold" size={48} /><div><div className="text-[11px] font-bold uppercase tracking-wider text-brand-100">Reste à payer{f.current !== 'all' ? ` · ${f.name(f.current)}` : ''}</div><div className="text-2xl font-extrabold tabular-nums">{money(due)}</div></div></div>
       {pays.length ? <List>{pays.map((p) => <Row key={p.id} onClick={() => setRid(p.id)} title={`${p.note || 'Paiement'} · ${num(p.order_id)}`}
         subtitle={<>{f.multi && <><WsTag name={f.name(p.workshop_id)} /> </>}{`${dateFr(p.paid_at)} · ${p.method} · reçu ${p.receipt_no ?? ''}`}</>} right={<span className="font-semibold tabular-nums">{money(p.amount)}</span>} />)}</List> : <Empty icon={Wallet} tone="green">Aucun paiement enregistré.</Empty>}
       {pays.length > 0 && <div className="-mt-2 text-xs text-muted">Touchez un paiement pour voir et télécharger son reçu.</div>}

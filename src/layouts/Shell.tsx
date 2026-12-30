@@ -4,19 +4,19 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import { initials } from '../lib/format';
-import { TONES, type Tone } from '../lib/tones';
+import { TONES, tile3d, type Tone } from '../lib/tones';
 import { syncPush } from '../lib/push';
 import { PushBanner } from '../components/PushPrompt';
 
 export interface NavItem { to: string; label: string; icon: LucideIcon; tone: Tone; end?: boolean }
 
-/** Pastille d'icône : claire au repos, pleine quand l'onglet est actif. */
-function NavTile({ item, active, size }: { item: NavItem; active: boolean; size: number }) {
+/** Pastille d'icône : claire au repos, en relief et soulevée quand l'onglet est actif (style 3D). */
+function NavTile({ item, active, size, lift }: { item: NavItem; active: boolean; size: number; lift?: boolean }) {
   const t = TONES[item.tone];
   return (
-    <span className="grid shrink-0 place-items-center transition-colors"
-      style={{ width: size, height: size, borderRadius: size * 0.32, background: active ? t.fg : t.bg, color: active ? '#FFFFFF' : t.fg,
-        boxShadow: active ? `0 6px 12px -6px ${t.fg}` : 'none' }}>
+    <span className="tabpop icon3d grid shrink-0 place-items-center"
+      style={{ width: size, height: size, borderRadius: size * 0.32,
+        ...(active ? { ...tile3d(item.tone), transform: lift ? 'translateY(-7px) scale(1.08)' : undefined } : { background: t.bg, color: t.fg, boxShadow: `inset 0 -3px 0 ${t.bg}, inset 0 -3px 0 rgba(0,0,0,.06)` }) }}>
       <item.icon style={{ width: size * 0.52, height: size * 0.52 }} strokeWidth={2.2} />
     </span>
   );
@@ -59,20 +59,20 @@ export function Shell({ items, notifPath, subtitle, banner }: { items: NavItem[]
           ))}
         </nav>
         <div className="mt-auto flex items-center gap-3 rounded-xl bg-canvas p-3 text-sm">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-600 text-sm font-bold text-white">{initials(profile?.full_name || 'A')}</span>
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-sm font-bold text-white" style={tile3d('blue')}>{initials(profile?.full_name || 'A')}</span>
           <div className="min-w-0"><div className="truncate font-bold">{profile?.full_name || 'Mon compte'}</div><div className="truncate text-xs text-muted">{profile?.phone}</div></div>
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-white/95 px-4 py-3 backdrop-blur md:px-8" style={{ paddingTop: 'max(12px, env(safe-area-inset-top))' }}>
-          <img src="/logo.svg" alt="AtelierPro" className="h-9 w-9 rounded-xl md:hidden" />
+          <img src="/logo.svg" alt="AtelierPro" className="h-10 w-10 rounded-xl shadow-[0_8px_14px_-8px_rgba(29,78,216,0.8)] md:hidden" />
           <div className="min-w-0 flex-1 truncate text-sm font-bold text-muted">{subtitle}</div>
           <button onClick={() => nav(notifPath)} aria-label={unread ? `Notifications, ${unread} non lues` : 'Notifications'}
-            className="relative grid h-11 w-11 place-items-center rounded-2xl transition hover:brightness-95"
-            style={{ background: TONES.orange.bg, color: TONES.orange.fg }}>
-            <Bell className="h-5 w-5" strokeWidth={2.2} />
-            {unread > 0 && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full border-2 border-white px-1 text-[11px] font-extrabold text-white" style={{ background: TONES.orange.fg }}>{unread > 9 ? '9+' : unread}</span>}
+            className="press icon3d relative grid h-11 w-11 place-items-center rounded-2xl"
+            style={tile3d('orange')}>
+            <Bell className={unread > 0 ? 'bell h-5 w-5' : 'h-5 w-5'} strokeWidth={2.2} />
+            {unread > 0 && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full border-2 border-white px-1 text-[11px] font-extrabold text-white" style={{ background: '#DC2626' }}>{unread > 9 ? '9+' : unread}</span>}
           </button>
         </header>
         <PushBanner />
@@ -82,14 +82,14 @@ export function Shell({ items, notifPath, subtitle, banner }: { items: NavItem[]
         </main>
       </div>
 
-      {/* Onglets (téléphone) : chaque onglet a sa couleur */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 grid border-t border-line bg-white px-1.5 pt-2 md:hidden"
-        style={{ gridTemplateColumns: `repeat(${items.length}, 1fr)`, paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}>
+      {/* Onglets (téléphone) : barre flottante en relief, chaque onglet a sa couleur */}
+      <nav className="fixed inset-x-3 z-40 grid rounded-3xl border border-line bg-white/95 px-1 pb-2 pt-2.5 backdrop-blur md:hidden"
+        style={{ gridTemplateColumns: `repeat(${items.length}, 1fr)`, bottom: 'max(12px, env(safe-area-inset-bottom))', boxShadow: '0 2px 0 #E2E8F0, 0 24px 30px -18px rgba(15,23,42,.5)' }}>
         {items.map((i) => (
           <NavLink key={i.to} to={i.to} end={i.end} className="flex flex-col items-center gap-1 text-[11px]">
             {({ isActive }) => <>
-              <NavTile item={i} active={isActive} size={36} />
-              <span className={isActive ? 'font-extrabold' : 'font-semibold text-slate-600'} style={isActive ? { color: TONES[i.tone].text } : undefined}>{i.label}</span>
+              <NavTile item={i} active={isActive} size={36} lift />
+              <span className={isActive ? '-mt-1.5 font-extrabold' : 'font-semibold text-slate-600'} style={isActive ? { color: TONES[i.tone].text } : undefined}>{i.label}</span>
             </>}
           </NavLink>
         ))}
