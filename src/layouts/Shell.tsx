@@ -22,6 +22,16 @@ function NavTile({ item, active, size, lift }: { item: NavItem; active: boolean;
   );
 }
 
+/** Chiffre sur l'icône de l'appli = notifications non lues (iPhone, ordinateur ; point sur Android). */
+function syncAppBadge(n: number) {
+  try {
+    const nav = navigator as Navigator & { setAppBadge?: (n?: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
+    if (n > 0) nav.setAppBadge?.(n)?.catch(() => {}); else nav.clearAppBadge?.()?.catch(() => {});
+    // le service worker repart de ce nombre pour les notifications reçues appli fermée
+    navigator.serviceWorker?.ready.then((r) => r.active?.postMessage({ type: 'ap-badge', count: n })).catch(() => {});
+  } catch { /* non pris en charge */ }
+}
+
 /** Coque commune : barre latérale sur ordinateur, barre d'onglets sur téléphone. */
 export function Shell({ items, notifPath, subtitle, banner }: { items: NavItem[]; notifPath: string; subtitle: string; banner?: React.ReactNode }) {
   const { profile, session } = useAuth();
@@ -37,11 +47,17 @@ export function Shell({ items, notifPath, subtitle, banner }: { items: NavItem[]
     let alive = true;
     const load = async () => {
       const { count } = await supabase.from('notifications').select('id', { count: 'exact', head: true }).is('read_at', null);
-      if (alive) setUnread(count ?? 0);
+      if (!alive) return;
+      setUnread(count ?? 0);
+      syncAppBadge(count ?? 0);
     };
     load();
     const t = setInterval(load, 30000);
-    return () => { alive = false; clearInterval(t); };
+    // recalcul immédiat quand on lit ses notifications ou qu'on revient dans l'appli
+    const again = () => { if (document.visibilityState !== 'hidden') load(); };
+    window.addEventListener('ap-notifs-read', again);
+    document.addEventListener('visibilitychange', again);
+    return () => { alive = false; clearInterval(t); window.removeEventListener('ap-notifs-read', again); document.removeEventListener('visibilitychange', again); };
   }, [session]);
 
   return (

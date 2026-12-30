@@ -14,10 +14,11 @@ export default function Notifications() {
 
   const markAll = async () => {
     await supabase.from('notifications').update({ read_at: new Date().toISOString() }).is('read_at', null);
+    window.dispatchEvent(new Event('ap-notifs-read'));
     reload();
   };
   const open = async (n: Notification) => {
-    if (!n.read_at) await supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', n.id);
+    if (!n.read_at) { await supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', n.id); window.dispatchEvent(new Event('ap-notifs-read')); }
     if (n.link) nav(n.link); else reload();
   };
 
