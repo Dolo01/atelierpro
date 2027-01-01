@@ -34,6 +34,8 @@ export function ClientMeasures() {
   const [libre, setLibre] = useState<{ l: string; v: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const saved = useRef(false);
+  const [show, setShow] = useState(false);
+  const timer = useRef<number>();
 
   if (loading || !data) return <Loading />;
   const title = `Mesures · ${data.c.full_name}`;
@@ -51,7 +53,12 @@ export function ClientMeasures() {
   };
 
   // Saisie d'un point : enregistre puis passe au point suivant encore vide
-  const pick = (k: string) => { setSel(k); setInput(draft?.vals[k] ?? ''); };
+  // La ligne de la mesure s'allume et s'anime, puis la fenêtre s'ouvre
+  const light = (k: string | null, val = '') => {
+    window.clearTimeout(timer.current); setShow(false); setSel(k); setInput(val);
+    if (k) timer.current = window.setTimeout(() => setShow(true), 650);
+  };
+  const pick = (k: string) => light(k, draft?.vals[k] ?? '');
   // Chaque mesure est enregistrée tout de suite : une ligne par enregistrement, toutes avec le même
   // identifiant de prise (_prise) ; l'historique ne garde que la dernière ligne de chaque prise.
   const persist = async (d: Draft, what: string) => {
@@ -78,7 +85,7 @@ export function ClientMeasures() {
     update({ ...draft, vals }, def.l);
     const defs = BODIES[draft.genre].defs; const i = defs.findIndex((d) => d.k === sel);
     const next = [...defs.slice(i + 1), ...defs.slice(0, i)].find((d) => !vals[d.k]);
-    if (next) { setSel(next.k); setInput(''); } else setSel(null);
+    light(next ? next.k : null);
   };
   const finish = () => { setDraft(null); setSel(null); if (saved.current) { if (draft) setActive((draft.name.trim() || DEFAULT_FICHE).toLowerCase()); reload(); } saved.current = false; };
 
@@ -108,8 +115,8 @@ export function ClientMeasures() {
           ))}</List> : <p className="text-sm text-muted">Une mesure qui n'est pas sur le corps ? Ajoutez-la avec son nom (ex. Tour de tête, Longueur manche courte).</p>}
         </Section>
 
-        {selDef && <MeasurePopup genre={draft.genre} label={selDef.l} value={input} onChange={setInput} onSave={() => saveOne()} onClose={() => setSel(null)}
-          onClear={draft.vals[selDef.k] ? () => { setInput(''); const vals = { ...draft.vals }; delete vals[selDef.k]; update({ ...draft, vals }, 'Changement'); setSel(null); } : undefined} />}
+        {selDef && show && <MeasurePopup genre={draft.genre} label={selDef.l} value={input} onChange={setInput} onSave={() => saveOne()} onClose={() => light(null)}
+          onClear={draft.vals[selDef.k] ? () => { setInput(''); const vals = { ...draft.vals }; delete vals[selDef.k]; update({ ...draft, vals }, 'Changement'); light(null); } : undefined} />}
         <Sheet open={!!libre} onClose={() => setLibre(null)} title="Mesure libre">
           {libre && (
             <form className="flex flex-col gap-3" onSubmit={(e) => {
@@ -136,7 +143,8 @@ export function ClientMeasures() {
     </div>
   );
   const [f, prev] = group;
-  const libres = f.items.filter((it) => it.libre);
+  const onBody = new Set(f.genre ? BODIES[f.genre].defs.map((d) => d.k) : []);
+  const libres = f.items.filter((it) => it.libre || !onBody.has(it.k));
   const changed = prev ? f.items.filter((it) => !it.libre && prev.items.some((x) => x.k === it.k && x.v !== it.v)) : [];
   return (
     <div className="flex flex-col gap-4">
@@ -161,7 +169,7 @@ export function ClientMeasures() {
       {f.genre
         ? <BodyMap genre={f.genre} values={Object.fromEntries(f.items.map((it) => [it.k, it.v]))} readOnly />
         : <FicheTiles f={f} prev={prev} />}
-      {f.genre && libres.length > 0 && <Section title="Mesures libres"><FicheTiles f={{ ...f, items: libres }} prev={prev} /></Section>}
+      {f.genre && libres.length > 0 && <Section title="Autres mesures"><FicheTiles f={{ ...f, items: libres }} prev={prev} /></Section>}
       {f.genre && changed.length > 0 && <Section title="Écart avec la prise précédente"><FicheTiles f={{ ...f, items: changed }} prev={prev} /></Section>}
       <Notice tone="warn">Ces mesures sont visibles uniquement par votre atelier et par le client dans son espace.</Notice>
       {group.length > 1 && (

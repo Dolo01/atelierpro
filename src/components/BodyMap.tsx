@@ -46,40 +46,46 @@ export function BodyMap({ genre, values, sel, onPick, readOnly, onOther }: {
   return (
     <div className="flex items-stretch gap-1.5 rounded-3xl bg-gradient-to-b from-[#F6F5FB] to-[#ECEAF6] p-1.5">
       <div className="flex w-[21%] flex-col gap-1.5">{all.slice(0, half).map((t) => <Tile key={t.k} t={t} />)}</div>
-      <div className="relative flex-1 overflow-hidden rounded-2xl" style={{ aspectRatio: `${b.w} / ${b.h}` }}>
-        {!ready[b.img] && <div className="absolute inset-0 animate-pulse bg-gradient-to-b from-[#ECEAF6] to-[#DCD8EE]" />}
-        <img src={b.img} alt={genre === 'H' ? 'Avatar homme' : 'Avatar femme'} fetchPriority="high" decoding="async" ref={(el) => { if (el?.complete && el.naturalWidth && !ready[b.img]) setReady((r) => ({ ...r, [b.img]: true })); }} onLoad={() => setReady((r) => ({ ...r, [b.img]: true }))}
-          className={`absolute inset-0 h-full w-full select-none object-cover transition-opacity duration-300 ${ready[b.img] ? 'opacity-100' : 'opacity-0'}`} draggable={false} />
-        <svg viewBox={`0 0 ${b.w} ${b.h}`} className="absolute inset-0 h-full w-full">
-          {b.defs.map((d) => {
-            const done = has(d.k), on = sel === d.k;
-            const col = on ? cur : done ? ok : b.accent;
-            if (!d.line || (d.baked && !done && !on)) return null;
-            const pts = [];
-            for (let i = 0; i < d.line.length; i += 2) pts.push(`${d.line[i]},${d.line[i + 1]}`);
-            return (
-              <g key={'l' + d.k} opacity={done || on ? 1 : 0.85}>
-                <polyline points={pts.join(' ')} fill="none" stroke={col} strokeWidth={16} strokeOpacity={0.22} strokeLinecap="round" strokeLinejoin="round" />
-                <polyline points={pts.join(' ')} fill="none" stroke={col} strokeWidth={on ? 7 : 6} strokeDasharray="14 9" strokeLinecap="round" className={on ? 'bm-march' : ''} />
-              </g>
-            );
-          })}
-          {b.defs.map((d) => {
-            const done = has(d.k), on = sel === d.k;
-            const col = on ? cur : done ? ok : b.accent;
-            return (
-              <g key={d.k} role={readOnly ? undefined : 'button'} tabIndex={readOnly ? -1 : 0} aria-label={d.l} onClick={() => !readOnly && onPick?.(d.k)}
-                onKeyDown={(e) => { if (!readOnly && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onPick?.(d.k); } }}
-                className={readOnly ? '' : 'cursor-pointer outline-none'}>
-                <circle cx={d.x} cy={d.y} r={30} fill="transparent" />
-                {!done && !readOnly && <circle cx={d.x} cy={d.y} r={on ? 22 : 16} fill="none" stroke={col} strokeWidth={3} className="bm-ping" style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />}
-                <circle cx={d.x} cy={d.y} r={on ? 24 : 20} fill={col} opacity={0.22} />
-                <circle cx={d.x} cy={d.y} r={on ? 15 : 12} fill={done || on ? col : '#fff'} stroke={col} strokeWidth={5} />
-                {done && <path d={`M${d.x - 6} ${d.y} l4 5 l8 -10`} fill="none" stroke="#fff" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" />}
-              </g>
-            );
-          })}
-        </svg>
+      <div className="relative flex-1 self-center" style={{ aspectRatio: `${b.w} / ${b.h}` }}>
+        {/* ombre au sol, qui respire avec l'avatar */}
+        <div aria-hidden className="bm-shadow absolute -bottom-[1.2%] left-[8%] right-[8%] h-[3.2%] rounded-[50%] bg-[radial-gradient(closest-side,rgba(30,20,60,0.45),rgba(30,20,60,0))]" />
+        <div className={`absolute inset-0 ${readOnly ? '' : 'bm-breathe'}`}>
+          {!ready[b.img] && <div className="absolute inset-[6%] animate-pulse rounded-[40%] bg-[#DCD8EE]" />}
+          <img src={b.img} alt={genre === 'H' ? 'Avatar homme' : 'Avatar femme'} fetchPriority="high" decoding="async" ref={(el) => { if (el?.complete && el.naturalWidth && !ready[b.img]) setReady((r) => ({ ...r, [b.img]: true })); }} onLoad={() => setReady((r) => ({ ...r, [b.img]: true }))}
+            className={`absolute inset-0 h-full w-full select-none object-contain transition-opacity duration-300 ${ready[b.img] ? 'opacity-100' : 'opacity-0'}`} draggable={false} />
+          <svg viewBox={`0 0 ${b.w} ${b.h}`} className="absolute inset-0 h-full w-full overflow-visible">
+            {b.defs.map((d) => {
+              const done = has(d.k), on = sel === d.k;
+              if (readOnly && !done) return null;
+              const col = on ? cur : done ? ok : b.accent;
+              const pts = [];
+              for (let i = 0; i < d.line.length; i += 2) pts.push(`${d.line[i]},${d.line[i + 1]}`);
+              return (
+                <g key={'l' + d.k} opacity={on || done ? 1 : 0.7}>
+                  <polyline points={pts.join(' ')} fill="none" stroke={col} strokeWidth={on ? 30 : 20} strokeOpacity={on ? 0.35 : 0.18} strokeLinecap="round" strokeLinejoin="round" className={on ? 'bm-glow' : ''} />
+                  <polyline points={pts.join(' ')} fill="none" stroke={on ? '#fff' : col} strokeWidth={on ? 9 : 7} strokeDasharray="18 12" strokeLinecap="round" strokeLinejoin="round" className={on ? 'bm-march' : ''} />
+                  {on && <polyline points={pts.join(' ')} fill="none" stroke={col} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" />}
+                </g>
+              );
+            })}
+            {b.defs.map((d) => {
+              const done = has(d.k), on = sel === d.k;
+              if (readOnly && !done) return null;
+              const col = on ? cur : done ? ok : b.accent;
+              return (
+                <g key={d.k} role={readOnly ? undefined : 'button'} tabIndex={readOnly ? -1 : 0} aria-label={d.l} onClick={() => !readOnly && onPick?.(d.k)}
+                  onKeyDown={(e) => { if (!readOnly && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onPick?.(d.k); } }}
+                  className={readOnly ? '' : 'cursor-pointer outline-none'}>
+                  <circle cx={d.x} cy={d.y} r={48} fill="transparent" />
+                  {!done && !readOnly && <circle cx={d.x} cy={d.y} r={on ? 26 : 20} fill="none" stroke={col} strokeWidth={4} className="bm-ping" style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />}
+                  <circle cx={d.x} cy={d.y} r={on ? 30 : 24} fill={col} opacity={0.25} />
+                  <circle cx={d.x} cy={d.y} r={on ? 18 : 14} fill={done || on ? col : '#fff'} stroke={col} strokeWidth={6} />
+                  {done && <path d={`M${d.x - 8} ${d.y} l5 6 l10 -12`} fill="none" stroke="#fff" strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" />}
+                </g>
+              );
+            })}
+          </svg>
+        </div>
       </div>
       <div className="flex w-[21%] flex-col gap-1.5">{all.slice(half).map((t) => <Tile key={t.k} t={t} />)}</div>
     </div>

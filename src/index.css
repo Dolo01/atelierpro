@@ -38,11 +38,18 @@ input[type="date"], input[type="time"] { min-height: 48px; }
 /* Avatar des mesures : halo qui pulse sur les points à remplir, ligne qui défile sur le point choisi */
 @keyframes bm-ping { 0% { transform: scale(0.8); opacity: 0.9; } 100% { transform: scale(1.9); opacity: 0; } }
 .bm-ping { animation: bm-ping 1.6s ease-out infinite; }
-@keyframes bm-march { to { stroke-dashoffset: -46; } }
-.bm-march { animation: bm-march 0.9s linear infinite; }
+@keyframes bm-march { to { stroke-dashoffset: -60; } }
+.bm-march { animation: bm-march 0.8s linear infinite; }
+@keyframes bm-glow { 0%, 100% { stroke-opacity: 0.2; } 50% { stroke-opacity: 0.6; } }
+.bm-glow { animation: bm-glow 1.1s ease-in-out infinite; }
+/* respiration de l'avatar (les points bougent avec lui) et de son ombre */
+@keyframes bm-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.006, 1.012); } }
+.bm-breathe { transform-origin: 50% 100%; animation: bm-breathe 4.2s ease-in-out infinite; }
+@keyframes bm-shadow { 0%, 100% { transform: scaleX(1); opacity: 1; } 50% { transform: scaleX(0.96); opacity: 0.85; } }
+.bm-shadow { animation: bm-shadow 4.2s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  .bm-ping, .bm-march { animation: none !important; }
+  .bm-ping, .bm-march, .bm-glow, .bm-breathe, .bm-shadow { animation: none !important; }
   .confetti { display: none; }
   .rise, .rise > *, .bar3d, .pop, .pulse3d, .bell, .bob, .spin-thread { animation: none !important; }
   .press, .tabpop { transition: none; }

@@ -4,7 +4,7 @@ import { Phone, FileText, MessageCircle, Ruler, Scissors, ShoppingBag, Store, Wa
 import { supabase, errMsg } from '../../lib/supabase';
 import { must, useAuth, useLoad } from '../../lib/auth';
 import { dateFr, displayPhone, money, normalizePhone, STEPS } from '../../lib/format';
-import { genreLabel, groupFiches } from '../../lib/measures';
+import { BODIES, genreLabel, groupFiches } from '../../lib/measures';
 import { BodyMap, FicheTiles } from '../../components/BodyMap';
 import { paidOf, type Client, type Measurement, type Order, type OrderPayment, type Quote, type Workshop } from '../../lib/types';
 import { avatarTone, TONES } from '../../lib/tones';
@@ -248,6 +248,8 @@ function ClientFiches({ list }: { list: Measurement[] }) {
   const groups = groupFiches(list);
   const [k, setK] = useState(0);
   const f = (groups[k] ?? groups[0])[0];
+  const onBody = new Set(f.genre ? BODIES[f.genre].defs.map((d) => d.k) : []);
+  const others = f.items.filter((it) => it.libre || !onBody.has(it.k));
   return (
     <>
       {groups.length > 1 && <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">{groups.map((g, i) => (
@@ -255,7 +257,7 @@ function ClientFiches({ list }: { list: Measurement[] }) {
       ))}</div>}
       <div className="text-sm text-muted"><span className="font-bold text-ink">{f.name}</span>{f.genre ? ` · ${genreLabel(f.genre)}` : ''} · relevées le {dateFr(f.m.taken_at)}</div>
       {f.genre ? <BodyMap genre={f.genre} values={Object.fromEntries(f.items.map((it) => [it.k, it.v]))} readOnly /> : <FicheTiles f={f} />}
-      {f.genre && f.items.some((it) => it.libre) && <FicheTiles f={{ ...f, items: f.items.filter((it) => it.libre) }} />}
+      {f.genre && others.length > 0 && <FicheTiles f={{ ...f, items: others }} />}
     </>
   );
 }
