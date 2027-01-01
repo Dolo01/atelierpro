@@ -56,7 +56,7 @@ export async function renderReceipt(d: ReceiptData): Promise<Blob> {
     // Titre + numéro
     y += 78;
     ctx.fillStyle = C.ink; ctx.font = `800 54px ${FONT}`; ctx.fillText(d.title.toUpperCase(), P, y);
-    ctx.font = `700 30px ${FONT}`; ctx.fillStyle = C.brand; ctx.textAlign = 'right'; ctx.fillText('N° ' + d.number, W - P, y - 4); ctx.textAlign = 'left';
+    if (d.number) { ctx.font = `700 30px ${FONT}`; ctx.fillStyle = C.brand; ctx.textAlign = 'right'; ctx.fillText('N° ' + d.number, W - P, y - 4); ctx.textAlign = 'left'; }
     y += 46; ctx.font = `500 28px ${FONT}`; ctx.fillStyle = C.muted; ctx.fillText(d.date, P, y);
 
     // Bénéficiaire
@@ -69,7 +69,8 @@ export async function renderReceipt(d: ReceiptData): Promise<Blob> {
     d.partyLines.forEach((l, i) => ctx.fillText(l, P + 32, y + 124 + i * 36, W - 2 * P - 64));
     y += partyH + 34;
 
-    // Montant
+    // Montant (absent pour une fiche de mesures)
+    if (d.amount) {
     const amtH = d.amountSub ? 190 : 150;
     ctx.fillStyle = '#EFF6FF'; rr(ctx, P, y, W - 2 * P, amtH, 28); ctx.fill();
     ctx.strokeStyle = '#BFDBFE'; ctx.lineWidth = 2; rr(ctx, P, y, W - 2 * P, amtH, 28); ctx.stroke();
@@ -77,6 +78,7 @@ export async function renderReceipt(d: ReceiptData): Promise<Blob> {
     ctx.fillStyle = C.ink; ctx.font = `800 64px ${FONT}`; ctx.fillText(d.amount, P + 36, y + 120);
     if (d.amountSub) { ctx.fillStyle = C.muted; ctx.font = `500 26px ${FONT}`; ctx.fillText(d.amountSub, P + 36, y + 162, W - 2 * P - 72); }
     y += amtH + 30;
+    }
 
     // Détail
     for (const [k, v] of d.rows) {

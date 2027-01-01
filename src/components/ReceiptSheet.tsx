@@ -91,7 +91,7 @@ export function ReceiptSheet({ data, onClose, filename, shareText, phone }: { da
   };
 
   return (
-    <Sheet open={!!data} onClose={onClose} title={data ? `Reçu ${data.number}` : 'Reçu'}>
+    <Sheet open={!!data} onClose={onClose} title={data ? (data.number ? `Reçu ${data.number}` : data.title) : 'Reçu'}>
       <div className="flex flex-col gap-3">
         <div className="max-h-[48vh] overflow-auto rounded-xl border border-line bg-canvas p-2">
           {url ? <img src={url} alt="Aperçu du reçu" className="mx-auto w-full max-w-sm rounded-lg shadow-sm" /> : <div className="py-16 text-center text-sm text-muted">Préparation du reçu…</div>}

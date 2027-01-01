@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router-dom';
-import { Plus, Ruler, Trash2, Check, PencilLine } from 'lucide-react';
+import { Plus, Ruler, Trash2, Check, PencilLine, MessageCircle } from 'lucide-react';
 import { supabase, errMsg } from '../../lib/supabase';
 import { must, useAuth, useLoad } from '../../lib/auth';
 import { dateFr } from '../../lib/format';
@@ -9,6 +9,26 @@ import { BODIES, DEFAULT_FICHE, FICHE_SUGGEST, genreLabel, groupFiches, libreKey
 import { BodyMap, FicheTiles, MeasurePopup } from '../../components/BodyMap';
 import { Button, Card, Chips, Empty, Field, Input, List, Loading, Notice, Pill, Row, Section, Sheet, TopBar, useToast } from '../../components/ui';
 import { useCanManage } from './Clients';
+import { ReceiptSheet } from '../../components/ReceiptSheet';
+import { displayPhone } from '../../lib/format';
+import type { ReceiptData } from '../../lib/receipt';
+import type { Workshop } from '../../lib/types';
+
+/** Fiche de mesures en image (même présentation que les reçus), à envoyer sur WhatsApp. */
+function ficheImage(w: Workshop, c: Client, f: Fiche): ReceiptData {
+  return {
+    issuer: { name: w.name, lines: [[w.city, w.phone ? displayPhone(w.phone) : ''].filter(Boolean).join(' · ') || 'Atelier de couture'] },
+    title: 'Fiche de mesures',
+    number: '',
+    date: `Prises le ${dateFr(f.m.taken_at, { day: 'numeric', month: 'long', year: 'numeric' })}${f.m.created_by_name ? ` par ${f.m.created_by_name}` : ''}`,
+    partyLabel: 'Client',
+    partyName: c.full_name,
+    partyLines: [`Fiche « ${f.name} »${f.genre ? ` · ${genreLabel(f.genre)}` : ''}`, c.phone ? displayPhone(c.phone) : ''].filter(Boolean),
+    amountLabel: '', amount: '',
+    rows: f.items.map((it) => [it.l, `${it.v} cm`] as [string, string]),
+    footer: ['Mesures en centimètres', `${w.name} · fiche générée avec Neka Atelier`]
+  };
+}
 
 interface Draft { prise: string; name: string; genre: Genre; vals: Record<string, string>; libres: { l: string; v: string }[] }
 
@@ -35,6 +55,8 @@ export function ClientMeasures() {
   const [busy, setBusy] = useState(false);
   const saved = useRef(false);
   const [show, setShow] = useState(false);
+  const [toDel, setToDel] = useState<Fiche | null>(null);
+  const [share, setShare] = useState<Fiche | null>(null);
   const timer = useRef<number>();
 
   if (loading || !data) return <Loading />;
@@ -88,6 +110,18 @@ export function ClientMeasures() {
     light(next ? next.k : null);
   };
   const finish = () => { setDraft(null); setSel(null); if (saved.current) { if (draft) setActive((draft.name.trim() || DEFAULT_FICHE).toLowerCase()); reload(); } saved.current = false; };
+
+  // Supprimer une prise faite par erreur (toutes les lignes de la même prise)
+  const delPrise = async () => {
+    if (!toDel) return;
+    const prise = (toDel.m.values as Record<string, unknown>)._prise;
+    setBusy(true);
+    const q = supabase.from('measurements').delete().eq('client_id', id);
+    const { error } = typeof prise === 'string' ? await q.eq('values->>_prise', prise) : await q.eq('id', toDel.m.id);
+    setBusy(false);
+    if (error) return toast(errMsg(error), 'err');
+    toast('Prise de mesures supprimée.'); setToDel(null); reload();
+  };
 
   // ---------- Saisie ----------
   if (draft) {
@@ -163,18 +197,32 @@ export function ClientMeasures() {
             <div className="flex items-center gap-2 text-lg font-extrabold">{f.name}{f.genre && <Pill tone="blue">{genreLabel(f.genre)}</Pill>}</div>
             <div className="text-sm text-muted">Prise le {dateFr(f.m.taken_at)}{f.m.created_by_name ? ` par ${f.m.created_by_name}` : ''}{prev ? ` · comparée au ${dateFr(prev.m.taken_at)}` : ''}</div>
           </div>
-          {canWrite && <Button size="sm" variant="ghost" onClick={() => openEdit(f)}><PencilLine className="h-4 w-4" />Nouvelle prise</Button>}
+          {canWrite && <div className="flex shrink-0 flex-col items-end gap-1">
+            <Button size="sm" variant="ghost" onClick={() => openEdit(f)}><PencilLine className="h-4 w-4" />Nouvelle prise</Button>
+            <button type="button" onClick={() => setToDel(f)} className="inline-flex items-center gap-1 text-xs font-semibold text-red-600"><Trash2 className="h-3.5 w-3.5" />Supprimer cette prise</button>
+          </div>}
         </div>
       </Card>
+      <Button variant="whatsapp" className="self-start" onClick={() => setShare(f)}><MessageCircle className="h-4 w-4" />Envoyer la fiche en image</Button>
       {f.genre
         ? <BodyMap genre={f.genre} values={Object.fromEntries(f.items.map((it) => [it.k, it.v]))} readOnly />
         : <FicheTiles f={f} prev={prev} />}
       {f.genre && libres.length > 0 && <Section title="Autres mesures"><FicheTiles f={{ ...f, items: libres }} prev={prev} /></Section>}
       {f.genre && changed.length > 0 && <Section title="Écart avec la prise précédente"><FicheTiles f={{ ...f, items: changed }} prev={prev} /></Section>}
+      <ReceiptSheet data={share && workshop ? ficheImage(workshop, data.c, share) : null} onClose={() => setShare(null)}
+        filename={`Mesures-${share?.name ?? ''}-${data.c.full_name}`.replace(/\s+/g, '-')} phone={data.c.phone || ''}
+        shareText={share ? `Bonjour ${data.c.full_name.split(' ')[0]}, voici votre fiche de mesures « ${share.name} » prise le ${dateFr(share.m.taken_at)}.\n${workshop?.name ?? ''}` : ''} />
+      <Sheet open={!!toDel} onClose={() => setToDel(null)} title="Supprimer cette prise ?">
+        {toDel && <div className="flex flex-col gap-4">
+          <p className="text-sm text-muted">La prise du {dateFr(toDel.m.taken_at)} de la fiche « {toDel.name} » ({toDel.items.length} mesure{toDel.items.length > 1 ? 's' : ''}) sera effacée définitivement. Les autres prises restent.</p>
+          <Button variant="danger" loading={busy} onClick={delPrise}><Trash2 className="h-4 w-4" />Supprimer définitivement</Button>
+        </div>}
+      </Sheet>
       <Notice tone="warn">Ces mesures sont visibles uniquement par votre atelier et par le client dans son espace.</Notice>
       {group.length > 1 && (
         <Section title={`Historique · ${f.name}`}>
-          <List>{group.slice(1).map((x) => <Row key={x.m.id} title={`Prise du ${dateFr(x.m.taken_at)}${x.m.created_by_name ? ` · par ${x.m.created_by_name}` : ''}`} subtitle={x.items.slice(0, 4).map((it) => `${it.l.replace('Tour de ', '').replace('Longueur ', 'L. ')} ${it.v}`).join(' · ')} />)}</List>
+          <List>{group.slice(1).map((x) => <Row key={x.m.id} title={`Prise du ${dateFr(x.m.taken_at)}${x.m.created_by_name ? ` · par ${x.m.created_by_name}` : ''}`} subtitle={x.items.slice(0, 4).map((it) => `${it.l.replace('Tour de ', '').replace('Longueur ', 'L. ')} ${it.v}`).join(' · ')}
+            right={canWrite ? <button type="button" aria-label="Supprimer cette prise" onClick={() => setToDel(x)} className="grid h-9 w-9 place-items-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button> : undefined} />)}</List>
         </Section>
       )}
     </div>

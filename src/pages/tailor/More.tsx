@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BarChart3, CreditCard, Home as HomeIcon, KeyRound, LogOut, Paperclip, Plus, Trash2, Users, UserMinus, CalendarDays, LayoutGrid, Star, ShieldCheck, Gift, AlertTriangle, User, Crown, Check, Wallet, TrendingUp, Clock, PackageCheck, CheckCheck } from 'lucide-react';
+import { BarChart3, CreditCard, Home as HomeIcon, KeyRound, LogOut, Paperclip, Plus, Trash2, Users, UserMinus, CalendarDays, LayoutGrid, Star, ShieldCheck, Gift, AlertTriangle, User, Crown, Check, Wallet, TrendingUp, Clock, PackageCheck, CheckCheck, MessageCircle } from 'lucide-react';
 import { supabase, errMsg } from '../../lib/supabase';
 import { must, useAuth, useLoad } from '../../lib/auth';
 import { appUrl, dateFr, daysLeft, METHODS, money, type MethodKey } from '../../lib/format';
@@ -20,13 +20,14 @@ export function Agenda() {
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ client: '', date: new Date().toISOString().slice(0, 10), time: '10:00', purpose: 'Essayage' });
   const [busy, setBusy] = useState(false);
+  const [wa, setWa] = useState<{ to: string; phone: string; text: string } | null>(null);
   const { data, loading, reload } = useLoad(async () => {
     const start = new Date(); start.setHours(0, 0, 0, 0);
     const [a, c] = await Promise.all([
       supabase.from('appointments').select('*').gte('starts_at', start.toISOString()).order('starts_at').limit(100),
-      supabase.from('clients').select('id, full_name, assigned_to').order('full_name')
+      supabase.from('clients').select('id, full_name, assigned_to, phone').order('full_name')
     ]);
-    return { a: must(a) as Appointment[], c: must(c) as Pick<Client, 'id' | 'full_name' | 'assigned_to'>[] };
+    return { a: must(a) as Appointment[], c: must(c) as Pick<Client, 'id' | 'full_name' | 'assigned_to' | 'phone'>[] };
   });
   if (loading || !data) return <Loading />;
   const name = (id: string | null) => data.c.find((c) => c.id === id)?.full_name ?? 'Sans client';
@@ -44,6 +45,13 @@ export function Agenda() {
     setOpen(false); toast('Rendez-vous ajouté'); reload();
   };
   const del = async (id: string) => { await supabase.from('appointments').delete().eq('id', id); reload(); };
+  // Rappel WhatsApp du rendez-vous (aujourd'hui / demain / date)
+  const remind = (r: Appointment) => {
+    const c = data.c.find((x) => x.id === r.client_id); if (!c?.phone) return;
+    const d = new Date(r.starts_at), today = new Date(); const tomorrow = new Date(); tomorrow.setDate(today.getDate() + 1);
+    const day = d.toDateString() === today.toDateString() ? "aujourd'hui" : d.toDateString() === tomorrow.toDateString() ? 'demain' : `le ${dateFr(r.starts_at, { weekday: 'long', day: 'numeric', month: 'long' })}`;
+    setWa({ to: c.full_name, phone: c.phone, text: `Bonjour ${c.full_name.split(' ')[0]}, petit rappel : nous vous attendons ${day} à ${d.toTimeString().slice(0, 5)} pour votre ${r.purpose.toLowerCase()}. À bientôt !\n${workshop?.name ?? ''}` });
+  };
   return (
     <div className="flex flex-col gap-4">
       <TopBar icon={CalendarDays} tone="orange" title="Agenda" right={canWrite ? <Button size="sm" onClick={() => setOpen(true)}><Plus className="h-4 w-4" />Rendez-vous</Button> : undefined} />
@@ -53,10 +61,14 @@ export function Agenda() {
           <List>{list.map((r, ri) => (
             <Row key={r.id} left={<span className="grid h-11 w-14 shrink-0 place-items-center rounded-xl text-sm font-extrabold tabular-nums" style={{ background: TONES[(["orange", "teal", "pink", "indigo"] as const)[ri % 4]].bg, color: TONES[(["orange", "teal", "pink", "indigo"] as const)[ri % 4]].text }}>{new Date(r.starts_at).toTimeString().slice(0, 5)}</span>}
               title={name(r.client_id)} subtitle={`${r.purpose}${r.created_by_name ? ' · par ' + r.created_by_name : ''}`}
-              right={canWrite && manages(r.client_id) ? <button aria-label="Supprimer" onClick={() => del(r.id)} className="grid h-9 w-9 place-items-center rounded-lg text-muted hover:bg-canvas"><Trash2 className="h-4 w-4" /></button> : undefined} />
+              right={<span className="flex items-center gap-1">
+                {data.c.find((x) => x.id === r.client_id)?.phone && <button aria-label={`Rappel WhatsApp à ${name(r.client_id)}`} onClick={() => remind(r)} className="grid h-9 w-9 place-items-center rounded-lg text-[#128C7E] hover:bg-green-50"><MessageCircle className="h-4 w-4" /></button>}
+                {canWrite && manages(r.client_id) && <button aria-label="Supprimer" onClick={() => del(r.id)} className="grid h-9 w-9 place-items-center rounded-lg text-muted hover:bg-canvas"><Trash2 className="h-4 w-4" /></button>}
+              </span>} />
           ))}</List>
         </Section>
       ))}
+      <WhatsAppSheet open={!!wa} onClose={() => setWa(null)} to={wa?.to ?? ''} phone={wa?.phone ?? ''} text={wa?.text ?? ''} />
       <Sheet open={open} onClose={() => setOpen(false)} title="Nouveau rendez-vous">
         <form onSubmit={save} className="flex flex-col gap-4">
           <Field label="Client"><Select value={f.client} onChange={(e) => setF({ ...f, client: e.target.value })}><option value="">Sans client</option>{pickable.map((c) => <option key={c.id} value={c.id}>{c.full_name}</option>)}</Select></Field>
@@ -257,8 +269,8 @@ export function Subscription() {
 export function Reports() {
   const nav = useNavigate();
   const { data, loading } = useLoad(async () => {
-    const [o, p, c] = await Promise.all([supabase.from('orders').select('*'), supabase.from('order_payments').select('*'), supabase.from('clients').select('id, full_name')]);
-    return { o: must(o) as Order[], p: must(p) as OrderPayment[], c: must(c) as Pick<Client, 'id' | 'full_name'>[] };
+    const [o, p, c] = await Promise.all([supabase.from('orders').select('*'), supabase.from('order_payments').select('*'), supabase.from('clients').select('id, full_name, created_at')]);
+    return { o: must(o) as Order[], p: must(p) as OrderPayment[], c: must(c) as Pick<Client, 'id' | 'full_name' | 'created_at'>[] };
   });
   if (loading || !data) return <Loading />;
   const months: { k: string; label: string; v: number }[] = [];
@@ -280,9 +292,32 @@ export function Reports() {
     per.set(k, { total: v.total + x.amount, n: v.n + 1 });
   });
   const byPerson = [...per.entries()].sort((a, b) => b[1].total - a[1].total);
+  // Bilan du mois
+  const cur = months[5].v, prev = months[4].v;
+  const trend = prev > 0 ? Math.round(((cur - prev) / prev) * 100) : null;
+  const newOrders = data.o.filter((o) => new Date(o.created_at) >= monthStart);
+  const newClients = data.c.filter((c) => new Date(c.created_at) >= monthStart).length;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const late = data.o.filter((o) => o.due_date && o.step < 4 && new Date(o.due_date) < today).sort((a, b) => a.due_date!.localeCompare(b.due_date!));
+  const monthName = dateFr(new Date(), { month: 'long' });
   return (
     <div className="flex flex-col gap-5">
       <TopBar icon={BarChart3} tone="pink" title="Rapports financiers" back />
+      <Card className="!bg-gradient-to-br !from-brand-600 !to-[#1E3A8A] text-white">
+        <div className="text-xs font-bold uppercase tracking-wider text-white/75">Bilan de {monthName}</div>
+        <div className="mt-1 text-3xl font-extrabold tabular-nums">{money(cur)}</div>
+        <div className="text-sm text-white/85">encaissés{trend !== null ? <> · <span className={trend >= 0 ? 'font-bold text-green-300' : 'font-bold text-amber-300'}>{trend >= 0 ? '+' : ''}{trend} %</span> par rapport à {dateFr(new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1), { month: 'long' })} ({money(prev)})</> : prev === 0 && cur > 0 ? ' · premier mois avec des encaissements' : ''}</div>
+        <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+          <div className="rounded-xl bg-white/12 p-2"><div className="text-xl font-extrabold tabular-nums">{newOrders.length}</div><div className="text-[11px] text-white/80">commande{newOrders.length > 1 ? 's' : ''} prise{newOrders.length > 1 ? 's' : ''}</div></div>
+          <div className="rounded-xl bg-white/12 p-2"><div className="text-xl font-extrabold tabular-nums">{Math.round(newOrders.reduce((s, o) => s + o.price, 0) / 1000)}k</div><div className="text-[11px] text-white/80">FCFA commandés</div></div>
+          <div className="rounded-xl bg-white/12 p-2"><div className="text-xl font-extrabold tabular-nums">{newClients}</div><div className="text-[11px] text-white/80">nouveau{newClients > 1 ? 'x' : ''} client{newClients > 1 ? 's' : ''}</div></div>
+        </div>
+      </Card>
+      {late.length > 0 && (
+        <Section title={`En retard (${late.length})`}>
+          <List>{late.map((o) => <Row key={o.id} onClick={() => nav(`/commandes/${o.id}`)} left={<Avatar name={name(o.client_id)} />} title={`${name(o.client_id)} · ${o.title}`} subtitle={`${o.number} · prévue le ${dateFr(o.due_date!, { day: 'numeric', month: 'short' })} · ${Math.round((today.getTime() - new Date(o.due_date!).getTime()) / 86400000)} j de retard`} right={<span className="text-muted">›</span>} />)}</List>
+        </Section>
+      )}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat icon={Wallet} iconTone="violet" label="Encaissé ce mois" value={money(months[5].v)} />
         <Stat icon={TrendingUp} iconTone="green" label={`Encaissé ${year}`} value={money(data.p.filter((x) => new Date(x.paid_at).getFullYear() === year).reduce((s, x) => s + x.amount, 0))} />

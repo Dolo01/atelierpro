@@ -200,6 +200,7 @@ export function OrderDetail() {
             {o.step < 5 && canWrite && <Button onClick={next} loading={busy}>Passer à « {STEPS[o.step + 1]} »</Button>}
             {o.step > 0 && canWrite && <button type="button" onClick={back} disabled={busy} className="inline-flex items-center justify-center gap-1.5 py-1 text-sm font-semibold text-muted hover:text-ink"><Undo2 className="h-4 w-4" />Revenir à « {STEPS[o.step - 1]} »</button>}
             {c.phone && <Button variant="whatsapp" onClick={() => setWa(message())}><MessageCircle className="h-4 w-4" />Informer {first} sur WhatsApp</Button>}
+            {c.phone && rest > 0 && <Button variant="soft" onClick={() => setWa(`Bonjour ${first}, j'espère que vous allez bien. Petit rappel pour votre commande ${o.number} (${o.title}) : il reste ${money(rest)} à régler${paid > 0 ? ` sur ${money(o.price)} (déjà payé : ${money(paid)})` : ''}. Vous pouvez payer en espèces à l'atelier ou par Orange Money / Wave. Merci beaucoup !\n${workshop?.name}`)}><MessageCircle className="h-4 w-4" />Rappeler le reste à payer</Button>}
           </div>
         </Card>
         <Card>
