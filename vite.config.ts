@@ -26,7 +26,7 @@ export default defineConfig({
       workbox: {
         navigateFallback: '/index.html',
         importScripts: ['push-sw.js'],
-        globPatterns: ['**/*.{js,css,html,svg,png,jpg,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,jpg,webp,woff2}'],
         // Le module PDF (~700 Ko) n'est téléchargé que si l'on demande un PDF : pas au démarrage.
         globIgnores: ['**/jspdf*', '**/html2canvas*', '**/purify*', '**/index.es-*']
       }

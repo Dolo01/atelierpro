@@ -1,4 +1,11 @@
+import { useState } from 'react';
 import { BODIES, type Fiche, type Genre } from '../lib/measures';
+
+// Les deux avatars et les icônes sont chargés dès l'ouverture de l'écran des mesures (pas au moment d'afficher la fiche)
+if (typeof window !== 'undefined') {
+  [BODIES.H.img, BODIES.F.img, ...['cou', 'poitrine', 'taille', 'hanches', 'bras', 'pantalon', 'robe', 'autres', 'ruban'].map((n) => `/mesures/${n}.png`)]
+    .forEach((src) => { const i = new Image(); i.decoding = 'async'; i.src = src; });
+}
 
 /** Icône dessinée (masque) qui prend la couleur du texte. */
 export function MIcon({ name, className = 'h-7 w-7' }: { name: string; className?: string }) {
@@ -14,6 +21,7 @@ export function BodyMap({ genre, values, sel, onPick, readOnly, onOther }: {
   genre: Genre; values: Record<string, string | number | undefined>; sel?: string | null; onPick?: (k: string) => void; readOnly?: boolean; onOther?: () => void;
 }) {
   const b = BODIES[genre];
+  const [ready, setReady] = useState<Record<string, boolean>>({});
   const has = (k: string) => values[k] != null && String(values[k]).trim() !== '';
   const ok = '#16A34A', cur = '#F59E0B';
   const grad = genre === 'H' ? 'from-[#3B8BFF] to-[#1D5FE0]' : 'from-[#B36BFF] to-[#7C3AED]';
@@ -39,7 +47,9 @@ export function BodyMap({ genre, values, sel, onPick, readOnly, onOther }: {
     <div className="flex items-stretch gap-1.5 rounded-3xl bg-gradient-to-b from-[#F6F5FB] to-[#ECEAF6] p-1.5">
       <div className="flex w-[21%] flex-col gap-1.5">{all.slice(0, half).map((t) => <Tile key={t.k} t={t} />)}</div>
       <div className="relative flex-1 overflow-hidden rounded-2xl" style={{ aspectRatio: `${b.w} / ${b.h}` }}>
-        <img src={b.img} alt={genre === 'H' ? 'Avatar homme' : 'Avatar femme'} className="absolute inset-0 h-full w-full select-none object-cover" draggable={false} />
+        {!ready[b.img] && <div className="absolute inset-0 animate-pulse bg-gradient-to-b from-[#ECEAF6] to-[#DCD8EE]" />}
+        <img src={b.img} alt={genre === 'H' ? 'Avatar homme' : 'Avatar femme'} fetchPriority="high" decoding="async" ref={(el) => { if (el?.complete && el.naturalWidth && !ready[b.img]) setReady((r) => ({ ...r, [b.img]: true })); }} onLoad={() => setReady((r) => ({ ...r, [b.img]: true }))}
+          className={`absolute inset-0 h-full w-full select-none object-cover transition-opacity duration-300 ${ready[b.img] ? 'opacity-100' : 'opacity-0'}`} draggable={false} />
         <svg viewBox={`0 0 ${b.w} ${b.h}`} className="absolute inset-0 h-full w-full">
           {b.defs.map((d) => {
             const done = has(d.k), on = sel === d.k;
