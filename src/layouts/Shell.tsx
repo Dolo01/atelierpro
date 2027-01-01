@@ -97,15 +97,15 @@ export function Shell({ items, notifPath, subtitle, banner }: { items: NavItem[]
         </header>
         <PushBanner />
         {banner}
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-32 pt-4 md:px-8 md:pb-10 md:pt-6">
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-28 pt-4 md:px-8 md:pb-10 md:pt-6">
           <Outlet />
         </main>
       </div>
 
       <Welcome />
       {/* Onglets (téléphone) : barre flottante en relief, chaque onglet a sa couleur */}
-      <nav className="fixed inset-x-3 z-40 grid rounded-3xl border border-line bg-white/95 px-1 pb-2 pt-2.5 backdrop-blur md:hidden"
-        style={{ gridTemplateColumns: `repeat(${items.length}, 1fr)`, bottom: 'max(12px, env(safe-area-inset-bottom))', boxShadow: '0 2px 0 #E2E8F0, 0 24px 30px -18px rgba(15,23,42,.5)' }}>
+      <nav className="fixed inset-x-3 z-40 grid rounded-3xl border border-white/60 bg-white/55 px-1 pb-1.5 pt-2 backdrop-blur-xl backdrop-saturate-150 md:hidden"
+        style={{ gridTemplateColumns: `repeat(${items.length}, 1fr)`, bottom: 'max(6px, calc(env(safe-area-inset-bottom) - 18px))', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.7), 0 18px 30px -16px rgba(15,23,42,.45)' }}>
         {items.map((i) => (
           <NavLink key={i.to} to={i.to} end={i.end} className="flex flex-col items-center gap-1 text-[11px]">
             {({ isActive }) => <>
