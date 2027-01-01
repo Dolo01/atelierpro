@@ -1,19 +1,44 @@
-import { Check } from 'lucide-react';
 import { BODIES, type Fiche, type Genre } from '../lib/measures';
 
+/** Icône dessinée (masque) qui prend la couleur du texte. */
+export function MIcon({ name, className = 'h-7 w-7' }: { name: string; className?: string }) {
+  const url = `url(/mesures/${name}.png)`;
+  return <span aria-hidden className={`inline-block shrink-0 bg-current ${className}`} style={{ WebkitMaskImage: url, maskImage: url, WebkitMaskSize: 'contain', maskSize: 'contain', WebkitMaskRepeat: 'no-repeat', maskRepeat: 'no-repeat', WebkitMaskPosition: 'center', maskPosition: 'center' }} />;
+}
+
 /**
- * Avatar homme ou femme avec les lignes de mesure.
- * Touchez un point (ou une étiquette) pour saisir la mesure ; vert = déjà mesuré.
+ * Avatar homme ou femme avec les lignes de mesure, et les tuiles de mesures de chaque côté.
+ * Touchez un point ou une tuile pour saisir la mesure ; vert = déjà mesuré.
  */
-export function BodyMap({ genre, values, sel, onPick, readOnly }: {
-  genre: Genre; values: Record<string, string | number | undefined>; sel?: string | null; onPick?: (k: string) => void; readOnly?: boolean;
+export function BodyMap({ genre, values, sel, onPick, readOnly, onOther }: {
+  genre: Genre; values: Record<string, string | number | undefined>; sel?: string | null; onPick?: (k: string) => void; readOnly?: boolean; onOther?: () => void;
 }) {
   const b = BODIES[genre];
   const has = (k: string) => values[k] != null && String(values[k]).trim() !== '';
   const ok = '#16A34A', cur = '#F59E0B';
+  const grad = genre === 'H' ? 'from-[#3B8BFF] to-[#1D5FE0]' : 'from-[#B36BFF] to-[#7C3AED]';
+  const tiles = b.defs.map((d) => ({ k: d.k, s: d.s, icon: d.icon }));
+  const all = onOther && !readOnly ? [...tiles, { k: '__autres', s: 'Autres', icon: 'autres' }] : tiles;
+  const half = Math.ceil(all.length / 2);
+  const Tile = ({ t }: { t: { k: string; s: string; icon: string } }) => {
+    const other = t.k === '__autres', done = !other && has(t.k), on = sel === t.k;
+    return (
+      <button type="button" disabled={readOnly && !done} aria-pressed={on} aria-label={other ? 'Autre mesure' : t.s}
+        onClick={() => (other ? onOther?.() : !readOnly && onPick?.(t.k))}
+        className={`press relative flex min-h-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 text-center transition
+          ${on ? `bg-gradient-to-b ${grad} text-white shadow-[0_10px_18px_-10px_rgba(76,29,149,0.9),inset_0_1px_0_rgba(255,255,255,0.35)]`
+            : done ? 'bg-white text-green-700 shadow-[0_6px_14px_-10px_rgba(15,23,42,0.5)] ring-2 ring-green-400'
+            : 'bg-white text-slate-800 shadow-[0_6px_14px_-10px_rgba(15,23,42,0.5)]'} ${readOnly && !done ? 'opacity-40' : ''}`}>
+        <MIcon name={t.icon} className="h-6 w-6" />
+        <span className="text-[10.5px] font-bold leading-tight">{t.s}</span>
+        {done && <span className={`rounded-full px-1.5 text-[10.5px] font-extrabold tabular-nums ${on ? 'bg-white/25' : 'bg-green-600 text-white'}`}>{values[t.k]}</span>}
+      </button>
+    );
+  };
   return (
-    <div className="flex gap-3">
-      <div className="relative w-[52%] shrink-0 overflow-hidden rounded-3xl bg-[#F3F2F8] shadow-[inset_0_-10px_30px_-18px_rgba(15,23,42,0.35)]" style={{ aspectRatio: `${b.w} / ${b.h}` }}>
+    <div className="flex items-stretch gap-1.5 rounded-3xl bg-gradient-to-b from-[#F6F5FB] to-[#ECEAF6] p-1.5">
+      <div className="flex w-[21%] flex-col gap-1.5">{all.slice(0, half).map((t) => <Tile key={t.k} t={t} />)}</div>
+      <div className="relative flex-1 overflow-hidden rounded-2xl" style={{ aspectRatio: `${b.w} / ${b.h}` }}>
         <img src={b.img} alt={genre === 'H' ? 'Avatar homme' : 'Avatar femme'} className="absolute inset-0 h-full w-full select-none object-cover" draggable={false} />
         <svg viewBox={`0 0 ${b.w} ${b.h}`} className="absolute inset-0 h-full w-full">
           {b.defs.map((d) => {
@@ -46,21 +71,38 @@ export function BodyMap({ genre, values, sel, onPick, readOnly }: {
           })}
         </svg>
       </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        {b.defs.map((d) => {
-          const done = has(d.k), on = sel === d.k;
-          return (
-            <button key={d.k} type="button" disabled={readOnly && !done} onClick={() => !readOnly && onPick?.(d.k)}
-              className={`press flex items-center gap-2 rounded-xl border px-2.5 py-1.5 text-left text-[13px] leading-tight transition ${on ? 'border-amber-300 bg-amber-50 shadow-[0_6px_14px_-8px_rgba(245,158,11,0.8)]' : done ? 'border-green-200 bg-green-50' : 'border-line bg-white'} ${readOnly && !done ? 'opacity-45' : ''}`}>
-              <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-white ${done ? 'bg-green-600' : on ? 'bg-amber-500' : ''}`} style={!done && !on ? { background: b.accent } : undefined}>
-                {done ? <Check className="h-3 w-3" strokeWidth={3} /> : <span className="h-1.5 w-1.5 rounded-full bg-white" />}
-              </span>
-              <span className="min-w-0 flex-1 font-semibold">{d.l}</span>
-              {done && <span className="shrink-0 font-extrabold tabular-nums">{values[d.k]}</span>}
-            </button>
-          );
-        })}
-      </div>
+      <div className="flex w-[21%] flex-col gap-1.5">{all.slice(half).map((t) => <Tile key={t.k} t={t} />)}</div>
+    </div>
+  );
+}
+
+/** Fenêtre « Enregistrer une mesure » (comme sur la maquette) : en-tête coloré, valeur en cm, bouton vert. */
+export function MeasurePopup({ genre, label, value, onChange, onSave, onClose, onClear }: {
+  genre: Genre; label: string; value: string; onChange: (v: string) => void; onSave: () => void; onClose: () => void; onClear?: () => void;
+}) {
+  const grad = genre === 'H' ? 'from-[#3B8BFF] to-[#1D5FE0]' : 'from-[#9B5CFF] to-[#6D28D9]';
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-slate-900/45 p-6" onClick={onClose}>
+      <form role="dialog" aria-label="Enregistrer une mesure" onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); onSave(); }}
+        className="pop w-full max-w-[290px] overflow-hidden rounded-[28px] bg-white shadow-[0_30px_60px_-20px_rgba(76,29,149,0.6)]">
+        <div className={`relative flex flex-col items-center gap-1.5 bg-gradient-to-b ${grad} px-4 pb-4 pt-5 text-white`}>
+          <button type="button" aria-label="Fermer" onClick={onClose} className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full bg-white/15 text-lg leading-none">×</button>
+          <MIcon name="ruban" className="h-11 w-14" />
+          <div className="text-[15px] font-bold">Enregistrer une mesure</div>
+        </div>
+        <div className="flex flex-col items-center gap-4 px-5 pb-5 pt-4">
+          <div className="text-center text-[17px] font-bold">{label}</div>
+          <label className="flex w-full items-center justify-center gap-1 rounded-full border-2 border-slate-200 bg-white px-4 py-2 shadow-[inset_0_2px_6px_rgba(15,23,42,0.08)] focus-within:border-violet-400">
+            <input autoFocus inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value)} aria-label={`${label} en centimètres`} placeholder="0"
+              className="w-24 bg-transparent text-right text-3xl font-extrabold tabular-nums outline-none" />
+            <span className="text-2xl font-extrabold text-slate-700">cm</span>
+          </label>
+          <button type="submit" className="press flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#2FD35C] to-[#16A34A] py-3 text-[17px] font-bold text-white shadow-[inset_0_-3px_0_rgba(0,0,0,0.18),0_10px_18px_-10px_rgba(22,163,74,0.9)]">
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>Enregistrer
+          </button>
+          {onClear && <button type="button" onClick={onClear} className="text-sm font-semibold text-red-600">Effacer cette mesure</button>}
+        </div>
+      </form>
     </div>
   );
 }

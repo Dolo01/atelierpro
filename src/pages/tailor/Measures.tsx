@@ -6,7 +6,7 @@ import { must, useAuth, useLoad } from '../../lib/auth';
 import { dateFr } from '../../lib/format';
 import type { Client, Measurement } from '../../lib/types';
 import { BODIES, DEFAULT_FICHE, FICHE_SUGGEST, genreLabel, groupFiches, libreKey, type Fiche, type Genre } from '../../lib/measures';
-import { BodyMap, FicheTiles } from '../../components/BodyMap';
+import { BodyMap, FicheTiles, MeasurePopup } from '../../components/BodyMap';
 import { Button, Card, Chips, Empty, Field, Input, List, Loading, Notice, Pill, Row, Section, Sheet, TopBar, useToast } from '../../components/ui';
 import { useCanManage } from './Clients';
 
@@ -94,8 +94,8 @@ export function ClientMeasures() {
             <span className="text-sm font-bold text-muted tabular-nums">{done} / {defs.length}</span>
           </div>
         </Card>
-        <p className="text-sm text-muted">Touchez un point sur le corps ou une mesure dans la liste, puis tapez la valeur en centimètres.</p>
-        <BodyMap genre={draft.genre} values={draft.vals} sel={sel} onPick={pick} />
+        <p className="text-sm text-muted">Touchez un point sur le corps ou une tuile, tapez la valeur, puis « Enregistrer ». « Autres » ajoute une mesure libre.</p>
+        <BodyMap genre={draft.genre} values={draft.vals} sel={sel} onPick={pick} onOther={() => setLibre({ l: '', v: '' })} />
 
         <Section title="Mesures libres" action={<Button size="sm" variant="ghost" onClick={() => setLibre({ l: '', v: '' })}><Plus className="h-4 w-4" />Ajouter</Button>}>
           {draft.libres.length ? <List>{draft.libres.map((x, i) => (
@@ -108,19 +108,8 @@ export function ClientMeasures() {
           <Button type="button" loading={busy} className="flex-1" onClick={saveFiche}><Check className="h-4 w-4" />Enregistrer la fiche</Button>
         </div>
 
-        <Sheet open={!!selDef} onClose={() => setSel(null)} title="Enregistrer une mesure">
-          {selDef && (
-            <form onSubmit={saveOne} className="flex flex-col gap-4">
-              <div className="text-center text-base font-bold">{selDef.l}</div>
-              <div className="mx-auto flex items-center gap-2">
-                <Input key={selDef.k} autoFocus inputMode="decimal" value={input} onChange={(e) => setInput(e.target.value)} className="!h-16 !w-40 text-center !text-3xl !font-extrabold tabular-nums" aria-label={`${selDef.l} en centimètres`} />
-                <span className="text-lg font-bold text-muted">cm</span>
-              </div>
-              <Button type="submit" className="!bg-gradient-to-b !from-green-500 !to-green-600 !border-green-700"><Check className="h-5 w-5" />Enregistrer</Button>
-              {draft.vals[selDef.k] && <button type="button" className="text-sm font-semibold text-red-600" onClick={() => { setInput(''); const vals = { ...draft.vals }; delete vals[selDef.k]; setDraft({ ...draft, vals }); setSel(null); }}>Effacer cette mesure</button>}
-            </form>
-          )}
-        </Sheet>
+        {selDef && <MeasurePopup genre={draft.genre} label={selDef.l} value={input} onChange={setInput} onSave={() => saveOne()} onClose={() => setSel(null)}
+          onClear={draft.vals[selDef.k] ? () => { setInput(''); const vals = { ...draft.vals }; delete vals[selDef.k]; setDraft({ ...draft, vals }); setSel(null); } : undefined} />}
         <Sheet open={!!libre} onClose={() => setLibre(null)} title="Mesure libre">
           {libre && (
             <form className="flex flex-col gap-3" onSubmit={(e) => {
