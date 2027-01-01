@@ -6,8 +6,13 @@ const BADGE_CACHE = 'ap-badge';
 async function readBadge() {
   try { const r = await (await caches.open(BADGE_CACHE)).match('/__badge'); return r ? parseInt(await r.text(), 10) || 0 : 0; } catch (e) { return 0; }
 }
-async function writeBadge(n) {
+async function saveBadge(n) {
   try { await (await caches.open(BADGE_CACHE)).put('/__badge', new Response(String(n))); } catch (e) { /* ignoré */ }
+}
+// Chiffre sur l'icône : seulement à la réception d'une notification (appli fermée).
+// Quand l'appli est ouverte, c'est elle qui l'affiche : appeler l'API ici à chaque message bloquait la page.
+async function writeBadge(n) {
+  await saveBadge(n);
   try {
     if (n > 0 && self.navigator.setAppBadge) await self.navigator.setAppBadge(n);
     else if (self.navigator.clearAppBadge) await self.navigator.clearAppBadge();
@@ -33,7 +38,7 @@ self.addEventListener('push', (event) => {
 
 /* L'appli envoie le vrai nombre de non-lues */
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'ap-badge') event.waitUntil(writeBadge(Math.max(0, event.data.count | 0)));
+  if (event.data && event.data.type === 'ap-badge') event.waitUntil(saveBadge(Math.max(0, event.data.count | 0)));
 });
 
 self.addEventListener('notificationclick', (event) => {

@@ -24,7 +24,10 @@ function NavTile({ item, active, size, lift }: { item: NavItem; active: boolean;
 }
 
 /** Chiffre sur l'icône de l'appli = notifications non lues (iPhone, ordinateur ; point sur Android). */
+let lastBadge = -1;
 function syncAppBadge(n: number) {
+  if (n === lastBadge) return; // rien à faire si le chiffre n'a pas changé
+  lastBadge = n;
   try {
     const nav = navigator as Navigator & { setAppBadge?: (n?: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
     if (n > 0) nav.setAppBadge?.(n)?.catch(() => {}); else nav.clearAppBadge?.()?.catch(() => {});
