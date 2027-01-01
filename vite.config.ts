@@ -9,8 +9,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['logo.svg', 'apple-touch-icon.png', 'login-hero.jpg'],
       manifest: {
-        name: 'AtelierPro',
-        short_name: 'AtelierPro',
+        name: 'Neka Atelier',
+        short_name: 'Neka Atelier',
         description: 'Gestion des ateliers de couture : clients, mesures, devis, commandes et paiements.',
         lang: 'fr',
         start_url: '/',

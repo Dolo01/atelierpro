@@ -1,7 +1,7 @@
-/** Reçus AtelierPro : dessinés en image (PNG) pour WhatsApp, et en PDF pour le téléchargement. */
+/** Reçus Neka Atelier : dessinés en image (PNG) pour WhatsApp, et en PDF pour le téléchargement. */
 
 export interface ReceiptData {
-  issuer: { name: string; lines: string[] };   // qui délivre le reçu (l'atelier, ou AtelierPro)
+  issuer: { name: string; lines: string[] };   // qui délivre le reçu (l'atelier, ou Neka Atelier)
   title: string;                               // « Reçu de paiement »
   number: string;                              // R-0003 / AP-2026-0001
   date: string;                                // date du paiement, en toutes lettres

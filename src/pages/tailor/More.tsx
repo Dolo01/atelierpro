@@ -152,7 +152,7 @@ export function Subscription() {
       ))}</List>
       {data.reqs.some((r) => r.status === 'validated') && <div className="mt-1 text-xs text-muted">Touchez un paiement validé pour voir et télécharger son reçu.</div>}
       <ReceiptSheet data={rr ? subscriptionReceipt(workshop, data.plans.find((p) => p.id === rr.plan_id) ?? null, rr, data.settings) : null} onClose={() => setReceiptId(null)}
-        filename={`Recu-${rr?.receipt_no ?? 'abonnement'}`} shareText={rr ? `Reçu d'abonnement AtelierPro ${rr.receipt_no ?? ''} · ${money(rr.amount)}` : ''} />
+        filename={`Recu-${rr?.receipt_no ?? 'abonnement'}`} shareText={rr ? `Reçu d'abonnement Neka Atelier ${rr.receipt_no ?? ''} · ${money(rr.amount)}` : ''} />
     </Section>
   );
 
@@ -217,7 +217,7 @@ export function Subscription() {
                 <button key={k} disabled={!n} onClick={() => setMethod(k)} aria-pressed={method === k}
                   className={`press flex items-center gap-3 rounded-2xl border-2 bg-white p-3 text-left shadow-[inset_0_-3px_0_#F1F5F9] disabled:opacity-40 ${method === k ? 'border-brand-600 shadow-[0_0_0_4px_#E3EBFC]' : 'border-line'}`}>
                   <span className="grid h-10 w-10 place-items-center rounded-xl text-xs font-extrabold" style={{ background: METHODS[k].bg, color: METHODS[k].fg }}>{METHODS[k].short}</span>
-                  <span className="flex-1"><span className="block font-bold">{METHODS[k].label}</span><span className="text-xs text-muted">{n ? 'Dépôt direct sur le numéro AtelierPro' : 'Non disponible pour le moment'}</span></span>
+                  <span className="flex-1"><span className="block font-bold">{METHODS[k].label}</span><span className="text-xs text-muted">{n ? 'Dépôt direct sur le numéro Neka Atelier' : 'Non disponible pour le moment'}</span></span>
                   {method === k && <span className="grid h-7 w-7 place-items-center rounded-full bg-brand-600 text-white"><Check className="h-4 w-4" strokeWidth={3} /></span>}
                 </button>
               );
@@ -346,7 +346,7 @@ export function Staff() {
     setBusy(false);
     if (error) return toast(errMsg(error), 'err');
     setOpen(false);
-    setWa(`Bonjour ${name.split(' ')[0]}, ${workshop.name} vous invite à rejoindre l'équipe sur AtelierPro.\nCréez votre accès (lien valable 48 h) :\n${appUrl()}/invitation/${token}`);
+    setWa(`Bonjour ${name.split(' ')[0]}, ${workshop.name} vous invite à rejoindre l'équipe sur Neka Atelier.\nCréez votre accès (lien valable 48 h) :\n${appUrl()}/invitation/${token}`);
   };
   const remove = async () => {
     if (!removing) return;

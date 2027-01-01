@@ -45,7 +45,7 @@ export function Login() {
     if (error) setErr(errMsg(error)); else nav('/', { replace: true });
   };
   return (
-    <AuthFrame eyebrow="AtelierPro" title="Bon retour à l'atelier" subtitle="Clients, mesures, commandes et paiements au même endroit.">
+    <AuthFrame eyebrow="Neka Atelier" title="Bon retour à l'atelier" subtitle="Clients, mesures, commandes et paiements au même endroit.">
       <form onSubmit={submit} className="flex flex-col gap-4">
         <h2 className="text-2xl font-extrabold">Connexion</h2>
         <Field label="Téléphone ou email"><Input value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="username" placeholder="+223 76 00 00 00" required /></Field>
@@ -143,13 +143,13 @@ export function Invitation() {
         const email = phoneToEmail(phone);
         if (mode === 'existing') {
           const si = await supabase.auth.signInWithPassword({ email, password: pw });
-          if (si.error) throw new Error('Numéro ou mot de passe incorrect. Utilisez le mot de passe de votre compte AtelierPro.');
+          if (si.error) throw new Error('Numéro ou mot de passe incorrect. Utilisez le mot de passe de votre compte Neka Atelier.');
         } else {
           if (pw !== pw2) throw new Error('Les deux mots de passe ne sont pas identiques.');
           const up = await supabase.auth.signUp({ email, password: pw, options: { data: { full_name: name, phone: displayPhone(phone) } } });
           if (up.error && /already registered/i.test(up.error.message)) {
             setMode('existing'); setPw2('');
-            throw new Error('Ce numéro a déjà un compte AtelierPro : saisissez simplement son mot de passe.');
+            throw new Error('Ce numéro a déjà un compte Neka Atelier : saisissez simplement son mot de passe.');
           } else if (up.error) throw up.error;
           else if (!up.data.session) throw new Error('Email not confirmed');
         }
@@ -172,7 +172,7 @@ export function Invitation() {
   const wrongAccount = !!session && profile && isClient && !['client', 'pending'].includes(profile.role);
   const addToSpace = !!session && profile?.role === 'client' && isClient;
   return (
-    <AuthFrame eyebrow="Invitation AtelierPro" title={`${info.workshop} vous invite`}
+    <AuthFrame eyebrow="Invitation Neka Atelier" title={`${info.workshop} vous invite`}
       subtitle={isClient ? 'Suivez vos commandes, vos devis, vos paiements et vos mesures.' : 'Rejoignez l\'équipe de l\'atelier.'}>
       <form onSubmit={submit} className="flex flex-col gap-4">
         <h2 className="text-2xl font-extrabold">{addToSpace ? `Ajouter ${info.workshop} à mon espace` : isClient ? (mode === 'existing' && !session ? 'Se connecter pour ajouter cet atelier' : 'Activer mon espace client') : 'Rejoindre l\'atelier'}</h2>
@@ -187,7 +187,7 @@ export function Invitation() {
           <>
             {!addToSpace && <Field label="Nom complet"><Input value={name} onChange={(e) => setName(e.target.value)} required /></Field>}
             <Notice>{addToSpace
-              ? `Vous êtes déjà client AtelierPro (${profile?.phone || ''}). ${info.workshop} s'ajoutera à votre espace : vous verrez ses commandes à côté de celles de vos autres ateliers, sans nouveau compte.`
+              ? `Vous êtes déjà client Neka Atelier (${profile?.phone || ''}). ${info.workshop} s'ajoutera à votre espace : vous verrez ses commandes à côté de celles de vos autres ateliers, sans nouveau compte.`
               : `Vous êtes connecté avec le numéro ${profile?.phone || '—'}. L'invitation sera liée à ce compte.`}</Notice>
           </>
         ) : (
@@ -226,7 +226,7 @@ export function Pending() {
   useEffect(() => { refresh(); }, [refresh]);
   useEffect(() => { if (profile && profile.role !== 'pending') nav('/', { replace: true }); }, [profile, nav]);
   return (
-    <AuthFrame eyebrow="AtelierPro" title={`Bonjour ${profile?.full_name || ''}`.trim()} subtitle="Votre compte n'est rattaché à aucun espace pour le moment.">
+    <AuthFrame eyebrow="Neka Atelier" title={`Bonjour ${profile?.full_name || ''}`.trim()} subtitle="Votre compte n'est rattaché à aucun espace pour le moment.">
       <Notice>Si vous êtes tailleur, créez votre atelier. Si vous êtes client, ouvrez le lien d'invitation reçu de votre atelier sur WhatsApp.</Notice>
       <Link to="/inscription"><Button className="w-full">Créer mon atelier</Button></Link>
       <Button variant="ghost" onClick={signOut}>Se déconnecter</Button>
@@ -238,7 +238,7 @@ export function Suspended() {
   const { signOut, workshop } = useAuth();
   return (
     <AuthFrame eyebrow="Compte suspendu" title={workshop?.name ?? 'Atelier'} subtitle="L'accès à cet atelier a été suspendu par l'administrateur de la plateforme.">
-      <Notice tone="warn">Contactez l'administrateur AtelierPro pour connaître la raison et réactiver votre compte.</Notice>
+      <Notice tone="warn">Contactez l'administrateur Neka Atelier pour connaître la raison et réactiver votre compte.</Notice>
       <Button variant="ghost" onClick={signOut}>Se déconnecter</Button>
     </AuthFrame>
   );

@@ -131,7 +131,7 @@ export function ClientDetail() {
     const { data: token, error } = await supabase.rpc('create_invitation', { p_kind: 'client', p_client_id: c.id });
     setInviting(false);
     if (error) return toast(errMsg(error), 'err');
-    setWa(`Bonjour ${c.full_name.split(' ')[0]}, ${workshop?.name} vous invite sur AtelierPro pour suivre vos commandes, vos devis et vos mesures.\n\nActivez votre espace (lien personnel valable 48 h) :\n${appUrl()}/invitation/${token}`);
+    setWa(`Bonjour ${c.full_name.split(' ')[0]}, ${workshop?.name} vous invite sur Neka Atelier pour suivre vos commandes, vos devis et vos mesures.\n\nActivez votre espace (lien personnel valable 48 h) :\n${appUrl()}/invitation/${token}`);
   };
 
   return (

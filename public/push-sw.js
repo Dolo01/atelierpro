@@ -1,4 +1,4 @@
-/* AtelierPro — réception des notifications push (chargé par le service worker principal). */
+/* Neka Atelier — réception des notifications push (chargé par le service worker principal). */
 /* Chiffre sur l'icône de l'appli (comme WhatsApp) : +1 à chaque notification reçue, même appli
    fermée. L'appli le recale sur le vrai nombre de non-lues à chaque ouverture (voir Shell.tsx).
    iPhone (appli sur l'écran d'accueil) et ordinateur : chiffre ; Android : le système met un point. */
@@ -20,7 +20,8 @@ self.addEventListener('push', (event) => {
   event.waitUntil((async () => {
     const n = typeof d.badge === 'number' ? d.badge : (await readBadge()) + 1;
     await writeBadge(n);
-    await self.registration.showNotification(d.title || 'AtelierPro', {
+    // l'ancien nom envoyé par le serveur est remplacé par le nouveau
+    await self.registration.showNotification(d.title && d.title !== 'AtelierPro' ? d.title : 'Neka Atelier', {
       body: d.body || 'Vous avez une nouvelle notification',
       icon: '/pwa-192.png',
       badge: '/badge-96.png',

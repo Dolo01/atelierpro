@@ -30,14 +30,14 @@ export function orderReceipt(w: Workshop, c: Client, o: Order, pays: OrderPaymen
       ...(o.due_date ? [['Livraison prévue', dateFr(o.due_date, { day: 'numeric', month: 'long', year: 'numeric' })] as [string, string]] : [])
     ],
     highlight: rest > 0 ? { label: 'Reste à payer', value: money(rest), tone: 'warn' } : { label: 'Commande entièrement payée', value: 'Soldé', tone: 'ok' },
-    footer: ['Merci pour votre confiance !', `${w.name} · reçu généré avec AtelierPro`]
+    footer: ['Merci pour votre confiance !', `${w.name} · reçu généré avec Neka Atelier`]
   };
 }
 
-/** Reçu d'abonnement (délivré par AtelierPro à l'atelier), établi d'après ce qui a été payé et validé. */
+/** Reçu d'abonnement (délivré par Neka Atelier à l'atelier), établi d'après ce qui a été payé et validé. */
 export function subscriptionReceipt(w: Workshop, plan: Pick<Plan, 'name'> | null, r: PaymentRequest, s: Pick<Settings, 'beneficiary_name'> | null): ReceiptData {
   return {
-    issuer: { name: 'AtelierPro', lines: ['Logiciel de gestion des ateliers de couture', s?.beneficiary_name ? `Bénéficiaire : ${s.beneficiary_name}` : ''].filter(Boolean) },
+    issuer: { name: 'Neka Atelier', lines: ['Logiciel de gestion des ateliers de couture', s?.beneficiary_name ? `Bénéficiaire : ${s.beneficiary_name}` : ''].filter(Boolean) },
     title: "Reçu d'abonnement",
     number: r.receipt_no || r.id.slice(0, 8).toUpperCase(),
     date: `Validé le ${longDate(r.reviewed_at)}`,
@@ -54,7 +54,7 @@ export function subscriptionReceipt(w: Workshop, plan: Pick<Plan, 'name'> | null
       ['Dépôt envoyé le', dateFr(r.created_at, { day: 'numeric', month: 'long', year: 'numeric' })]
     ],
     highlight: { label: 'Paiement validé', value: 'Payé', tone: 'ok' },
-    footer: ['Merci de votre confiance !', 'AtelierPro · gestion des ateliers de couture']
+    footer: ['Merci de votre confiance !', 'Neka Atelier · gestion des ateliers de couture']
   };
 }
 

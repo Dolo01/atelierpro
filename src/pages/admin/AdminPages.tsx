@@ -167,7 +167,7 @@ export function AdminPayment() {
       {r.status === 'validated' && <Button variant="soft" className="self-start" onClick={() => setShowReceipt(true)}><Receipt className="h-4 w-4" />Voir le reçu {r.receipt_no}</Button>}
       <ReceiptSheet data={showReceipt ? subscriptionReceipt(w, p, r, s) : null} onClose={() => setShowReceipt(false)}
         filename={`Recu-${r.receipt_no ?? 'abonnement'}-${w.name.replace(/\s+/g, '-')}`} phone={data.owner?.phone || w.phone || ''}
-        shareText={`Bonjour, voici le reçu ${r.receipt_no ?? ''} de votre abonnement AtelierPro : forfait ${p.name}, ${r.months} mois, ${money(r.amount)}. Merci !`} />
+        shareText={`Bonjour, voici le reçu ${r.receipt_no ?? ''} de votre abonnement Neka Atelier : forfait ${p.name}, ${r.months} mois, ${money(r.amount)}. Merci !`} />
     </div>
   );
 }

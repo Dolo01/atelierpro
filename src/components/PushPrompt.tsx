@@ -36,7 +36,7 @@ export function PushBanner() {
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white" style={{ background: TONES.orange.fg }}><BellRing className="h-5 w-5" /></span>
       <div className="min-w-0 flex-1 text-sm">
         <div className="font-bold">Recevoir les alertes sur ce téléphone</div>
-        <div className="text-muted">{state === 'ios-install' ? "Sur iPhone : touchez Partager puis « Sur l'écran d'accueil », ouvrez AtelierPro depuis l'icône, puis activez." : 'Même quand l\'appli est fermée.'}</div>
+        <div className="text-muted">{state === 'ios-install' ? "Sur iPhone : touchez Partager puis « Sur l'écran d'accueil », ouvrez Neka Atelier depuis l'icône, puis activez." : 'Même quand l\'appli est fermée.'}</div>
       </div>
       {state === 'off' && <Button size="sm" onClick={enable} loading={busy}>Activer</Button>}
       <button type="button" aria-label="Plus tard" onClick={later} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-white"><X className="h-4 w-4" /></button>
@@ -63,7 +63,7 @@ export function NotifSettings() {
     on: 'Activées : vous êtes alerté même quand l\'appli est fermée.',
     off: 'Désactivées sur ce téléphone.',
     denied: 'Bloquées par le navigateur. Ouvrez les réglages du site (icône à gauche de l\'adresse) et autorisez les notifications.',
-    'ios-install': "Sur iPhone, ajoutez d'abord AtelierPro à l'écran d'accueil (Partager → Sur l'écran d'accueil), puis ouvrez-le depuis l'icône.",
+    'ios-install': "Sur iPhone, ajoutez d'abord Neka Atelier à l'écran d'accueil (Partager → Sur l'écran d'accueil), puis ouvrez-le depuis l'icône.",
     unsupported: 'Ce navigateur ne permet pas les notifications. Utilisez Chrome sur Android, ou Safari sur iPhone avec l\'appli installée.'
   };
   const t = on ? TONES.green : TONES.orange;

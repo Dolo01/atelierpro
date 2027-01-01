@@ -65,7 +65,7 @@ export function Shell({ items, notifPath, subtitle, banner }: { items: NavItem[]
     <div className="min-h-full bg-canvas md:flex">
       {/* Barre latérale (ordinateur) */}
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-line bg-white p-4 md:flex">
-        <div className="mb-6 flex items-center gap-2.5 px-2"><img src="/logo.png" alt="" className="h-11 w-11 drop-shadow-[0_8px_10px_rgba(29,78,216,0.45)]" /><div><div className="font-extrabold leading-tight">AtelierPro</div><div className="text-xs text-muted">{subtitle}</div></div></div>
+        <div className="mb-6 flex items-center gap-2.5 px-2"><img src="/logo.png" alt="" className="h-11 w-11 drop-shadow-[0_8px_10px_rgba(29,78,216,0.45)]" /><div><div className="font-extrabold leading-tight">Neka Atelier</div><div className="text-xs text-muted">{subtitle}</div></div></div>
         <nav className="flex flex-col gap-1">
           {items.map((i) => (
             <NavLink key={i.to} to={i.to} end={i.end}
@@ -83,7 +83,7 @@ export function Shell({ items, notifPath, subtitle, banner }: { items: NavItem[]
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-white/95 px-4 py-3 backdrop-blur md:px-8" style={{ paddingTop: 'max(12px, env(safe-area-inset-top))' }}>
-          <img src="/logo.png" alt="AtelierPro" className="h-10 w-10 drop-shadow-[0_8px_10px_rgba(29,78,216,0.45)] md:hidden" />
+          <img src="/logo.png" alt="Neka Atelier" className="h-10 w-10 drop-shadow-[0_8px_10px_rgba(29,78,216,0.45)] md:hidden" />
           <div className="min-w-0 flex-1 truncate text-sm font-bold text-muted">{subtitle}</div>
           <button onClick={() => nav(notifPath)} aria-label={unread ? `Notifications, ${unread} non lues` : 'Notifications'}
             className="press icon3d relative grid h-11 w-11 place-items-center rounded-2xl"
