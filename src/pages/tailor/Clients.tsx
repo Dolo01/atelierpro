@@ -3,7 +3,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { UserPlus, Ruler, FileText, Plus, Send, Users, ShoppingBag, UserCog, Lock, Check } from 'lucide-react';
 import { supabase, errMsg } from '../../lib/supabase';
 import { must, useAuth, useLoad } from '../../lib/auth';
-import { appUrl, dateFr, displayPhone, MEASURES, money } from '../../lib/format';
+import { appUrl, dateFr, displayPhone, money } from '../../lib/format';
+import { genreLabel, groupFiches } from '../../lib/measures';
 import { accessOf, type Client, type Measurement, type Order, type Profile, type Quote } from '../../lib/types';
 import { Avatar, Button, Card, Chips, Empty, Field, Input, List, Loading, Notice, Pill, Row, Section, Sheet, Textarea, TopBar, WhatsAppSheet, useToast } from '../../components/ui';
 import { stepPill } from './Home';
@@ -106,16 +107,18 @@ export function ClientDetail() {
   const { data, loading, reload } = useLoad(async () => {
     const [c, m, o, q] = await Promise.all([
       supabase.from('clients').select('*').eq('id', id).single(),
-      supabase.from('measurements').select('*').eq('client_id', id).order('taken_at', { ascending: false }).limit(1),
+      supabase.from('measurements').select('*').eq('client_id', id).order('taken_at', { ascending: false }).limit(60),
       supabase.from('orders').select('*').eq('client_id', id).order('created_at', { ascending: false }),
       supabase.from('quotes').select('*').eq('client_id', id).order('created_at', { ascending: false })
     ]);
-    return { c: must(c) as Client, m: (must(m) as Measurement[])[0], o: must(o) as Order[], q: must(q) as Quote[] };
+    return { c: must(c) as Client, ms: must(m) as Measurement[], o: must(o) as Order[], q: must(q) as Quote[] };
   }, [id]);
 
   const canManage = useCanManage(data?.c);
   if (loading || !data) return <Loading />;
-  const { c, m } = data;
+  const { c, ms } = data;
+  const fiches = groupFiches(ms);
+  const m = fiches[0]?.[0];
   const isOwner = profile?.role === 'tailor_owner';
   const hasTeam = team.length > 1;
   const assign = async (pid: string | null) => {
@@ -161,15 +164,17 @@ export function ClientDetail() {
       </Card>
       {!canManage && hasTeam && <Notice><Lock className="mr-1 inline h-4 w-4" />Ce client est suivi par {responsible(c.assigned_to)}. Vous pouvez consulter sa fiche ; seuls {responsible(c.assigned_to)} et le patron peuvent la modifier.</Notice>}
 
-      <Section title="Mesures" action={<span className="text-xs text-muted">{m ? `Prises le ${dateFr(m.taken_at)}${m.created_by_name ? ` par ${m.created_by_name}` : ''}` : ''}</span>}>
+      <Section title="Mesures" action={<span className="text-xs text-muted">{m ? `Prises le ${dateFr(m.m.taken_at)}${m.m.created_by_name ? ` par ${m.m.created_by_name}` : ''}` : ''}</span>}>
         {m ? (
           <>
+            {fiches.length > 1 && <div className="flex flex-wrap gap-1.5">{fiches.map((f) => <Pill key={f[0].name} tone="grey">{f[0].name}</Pill>)}</div>}
+            <div className="text-sm font-bold">{m.name}{m.genre ? ` · ${genreLabel(m.genre)}` : ''}</div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {MEASURES.filter(([k]) => m.values[k] != null).slice(0, 8).map(([k, l]) => (
-                <div key={k} className="rounded-xl border border-[#CCFBF1] bg-[#F0FDFA] p-3"><div className="text-xs text-muted">{l}</div><div className="text-lg font-extrabold tabular-nums">{m.values[k]} <span className="text-xs font-medium text-muted">cm</span></div></div>
+              {m.items.slice(0, 8).map((it) => (
+                <div key={it.k} className="rounded-xl border border-[#CCFBF1] bg-[#F0FDFA] p-3"><div className="text-xs text-muted">{it.l}</div><div className="text-lg font-extrabold tabular-nums">{it.v} <span className="text-xs font-medium text-muted">cm</span></div></div>
               ))}
             </div>
-            <button className="self-start text-sm font-semibold text-brand-700" onClick={() => nav(`/clients/${c.id}/mesures`)}>Toutes les mesures et l'historique ›</button>
+            <button className="self-start text-sm font-semibold text-brand-700" onClick={() => nav(`/clients/${c.id}/mesures`)}>Toutes les fiches et l'historique ›</button>
           </>
         ) : <Empty>Pas encore de mesures. <button className="font-semibold text-brand-700" onClick={() => nav(`/clients/${c.id}/mesures`)}>Saisir les mesures</button></Empty>}
       </Section>
@@ -196,79 +201,3 @@ export function ClientDetail() {
   );
 }
 
-export function ClientMeasures() {
-  const { id = '' } = useParams();
-  const toast = useToast();
-  const { workshop } = useAuth();
-  const [edit, setEdit] = useState(false);
-  const [vals, setVals] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState(false);
-  const { data, loading, reload } = useLoad(async () => {
-    const [c, m] = await Promise.all([
-      supabase.from('clients').select('*').eq('id', id).single(),
-      supabase.from('measurements').select('*').eq('client_id', id).order('taken_at', { ascending: false })
-    ]);
-    return { c: must(c) as Client, list: must(m) as Measurement[] };
-  }, [id]);
-
-  const canWrite = useCanManage(data?.c); // patron ou employé responsable du client
-  if (loading || !data) return <Loading />;
-  const [cur, prev] = data.list;
-
-  const startEdit = () => {
-    const v: Record<string, string> = {};
-    MEASURES.forEach(([k]) => { v[k] = cur?.values[k] != null ? String(cur.values[k]) : ''; });
-    setVals(v); setEdit(true);
-  };
-  const save = async (e: FormEvent) => {
-    e.preventDefault();
-    const values: Record<string, number> = {};
-    for (const [k] of MEASURES) { const n = parseFloat((vals[k] ?? '').replace(',', '.')); if (!isNaN(n) && n > 0) values[k] = n; }
-    if (!Object.keys(values).length) return toast('Saisissez au moins une mesure.', 'err');
-    setBusy(true);
-    const { error } = await supabase.from('measurements').insert({ workshop_id: workshop!.id, client_id: id, values });
-    setBusy(false);
-    if (error) return toast(errMsg(error), 'err');
-    toast('Mesures enregistrées. L\'ancienne fiche reste dans l\'historique.');
-    setEdit(false); reload();
-  };
-
-  if (!cur && !canWrite) return <div className="flex flex-col gap-4"><TopBar icon={Ruler} tone="teal" title={`Mesures · ${data.c.full_name}`} back /><Empty>Aucune mesure enregistrée.</Empty></div>;
-  if (edit || !cur) {
-    return (
-      <form onSubmit={save} className="flex max-w-2xl flex-col gap-4">
-        <TopBar icon={Ruler} tone="teal" title={`Mesures · ${data.c.full_name}`} back />
-        <Notice>Valeurs en centimètres. Laissez vide ce qui ne s'applique pas.</Notice>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {MEASURES.map(([k, l]) => <Field key={k} label={l}><Input inputMode="decimal" value={vals[k] ?? ''} onChange={(e) => setVals({ ...vals, [k]: e.target.value })} /></Field>)}
-        </div>
-        <div className="flex gap-2">{cur && <Button type="button" variant="ghost" onClick={() => setEdit(false)}>Annuler</Button>}<Button type="submit" loading={busy} className="flex-1">Enregistrer les mesures</Button></div>
-      </form>
-    );
-  }
-
-  return (
-    <div className="flex flex-col gap-4">
-      <TopBar icon={Ruler} tone="teal" title={`Mesures · ${data.c.full_name}`} back right={canWrite ? <Button size="sm" variant="ghost" onClick={startEdit}>Nouvelle prise</Button> : undefined} />
-      <div className="text-sm text-muted">Fiche du {dateFr(cur.taken_at)}{cur.created_by_name ? `, prise par ${cur.created_by_name}` : ''}{prev ? ` · comparée au ${dateFr(prev.taken_at)}` : ''}</div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {MEASURES.filter(([k]) => cur.values[k] != null).map(([k, l]) => {
-          const d = prev?.values[k] != null ? Math.round((cur.values[k] - prev.values[k]) * 10) / 10 : 0;
-          return (
-            <div key={k} className="rounded-xl border border-[#CCFBF1] bg-[#F0FDFA] p-3">
-              <div className="text-xs text-muted">{l}</div>
-              <div className="text-lg font-extrabold tabular-nums">{cur.values[k]} <span className="text-xs font-medium text-muted">cm</span></div>
-              {d !== 0 && <div className={`text-xs font-bold ${d > 0 ? 'text-amber-700' : 'text-brand-700'}`}>{d > 0 ? '+' : ''}{d} cm</div>}
-            </div>
-          );
-        })}
-      </div>
-      <Notice tone="warn">Ces mesures sont visibles uniquement par votre atelier et par le client dans son espace.</Notice>
-      {data.list.length > 1 && (
-        <Section title="Historique">
-          <List>{data.list.slice(1).map((m) => <Row key={m.id} title={`Fiche du ${dateFr(m.taken_at)}${m.created_by_name ? ` · par ${m.created_by_name}` : ''}`} subtitle={MEASURES.filter(([k]) => m.values[k] != null).slice(0, 4).map(([k, l]) => `${l.replace('Tour de ', '').replace('Longueur ', 'L. ')} ${m.values[k]}`).join(' · ')} />)}</List>
-        </Section>
-      )}
-    </div>
-  );
-}

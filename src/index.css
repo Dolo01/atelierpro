@@ -35,7 +35,14 @@ input[type="date"], input[type="time"] { min-height: 48px; }
 /* Confettis du message de bonne année */
 .confetti { position: absolute; top: -20px; border-radius: 2px; opacity: .9; animation: ap-confetti linear infinite; }
 @keyframes ap-confetti { 0% { transform: translateY(0) rotate(0); } 100% { transform: translateY(110vh) rotate(540deg); } }
+/* Avatar des mesures : halo qui pulse sur les points à remplir, ligne qui défile sur le point choisi */
+@keyframes bm-ping { 0% { transform: scale(0.8); opacity: 0.9; } 100% { transform: scale(1.9); opacity: 0; } }
+.bm-ping { animation: bm-ping 1.6s ease-out infinite; }
+@keyframes bm-march { to { stroke-dashoffset: -46; } }
+.bm-march { animation: bm-march 0.9s linear infinite; }
+
 @media (prefers-reduced-motion: reduce) {
+  .bm-ping, .bm-march { animation: none !important; }
   .confetti { display: none; }
   .rise, .rise > *, .bar3d, .pop, .pulse3d, .bell, .bob, .spin-thread { animation: none !important; }
   .press, .tabpop { transition: none; }

@@ -9,7 +9,7 @@ export interface Workshop {
 /** Auteur d'un enregistrement (posé par le serveur). */
 export interface Authored { created_by?: string | null; created_by_name?: string | null }
 export interface Client extends Authored { id: string; workshop_id: string; full_name: string; phone: string; notes: string; user_id: string | null; created_at: string; assigned_to?: string | null }
-export interface Measurement extends Authored { id: string; client_id: string; workshop_id: string; values: Record<string, number>; taken_at: string }
+export interface Measurement extends Authored { id: string; client_id: string; workshop_id: string; values: Record<string, number | string>; taken_at: string }
 export interface QuoteLine { label: string; amount: number }
 export interface Quote extends Authored {
   id: string; workshop_id: string; client_id: string; number: string; title: string; lines: QuoteLine[];

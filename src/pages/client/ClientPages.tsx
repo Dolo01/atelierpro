@@ -3,7 +3,9 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Phone, FileText, MessageCircle, Ruler, Scissors, ShoppingBag, Store, Wallet } from 'lucide-react';
 import { supabase, errMsg } from '../../lib/supabase';
 import { must, useAuth, useLoad } from '../../lib/auth';
-import { dateFr, displayPhone, MEASURES, money, normalizePhone, STEPS } from '../../lib/format';
+import { dateFr, displayPhone, money, normalizePhone, STEPS } from '../../lib/format';
+import { genreLabel, groupFiches } from '../../lib/measures';
+import { BodyMap, FicheTiles } from '../../components/BodyMap';
 import { paidOf, type Client, type Measurement, type Order, type OrderPayment, type Quote, type Workshop } from '../../lib/types';
 import { avatarTone, TONES } from '../../lib/tones';
 import { Button, Card, Chips, IconTile, Empty, Tilt, KV, List, Loading, Notice, Pill, Row, Section, Steps, TopBar, useToast } from '../../components/ui';
@@ -241,23 +243,38 @@ export function ClientOrder() {
   );
 }
 
+/** Fiches de mesures d'un atelier (Boubou, Robe…), avec l'avatar en lecture seule. */
+function ClientFiches({ list }: { list: Measurement[] }) {
+  const groups = groupFiches(list);
+  const [k, setK] = useState(0);
+  const f = (groups[k] ?? groups[0])[0];
+  return (
+    <>
+      {groups.length > 1 && <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">{groups.map((g, i) => (
+        <button key={g[0].name} type="button" aria-pressed={g[0] === f} onClick={() => setK(i)} className={`press shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-semibold ${g[0] === f ? 'border-brand-600 bg-brand-600 text-white' : 'border-line bg-white text-slate-700'}`}>{g[0].name}</button>
+      ))}</div>}
+      <div className="text-sm text-muted"><span className="font-bold text-ink">{f.name}</span>{f.genre ? ` · ${genreLabel(f.genre)}` : ''} · relevées le {dateFr(f.m.taken_at)}</div>
+      {f.genre ? <BodyMap genre={f.genre} values={Object.fromEntries(f.items.map((it) => [it.k, it.v]))} readOnly /> : <FicheTiles f={f} />}
+      {f.genre && f.items.some((it) => it.libre) && <FicheTiles f={{ ...f, items: f.items.filter((it) => it.libre) }} />}
+    </>
+  );
+}
+
 export function ClientMeasures() {
   const { data, loading } = useMine();
   const f = useAtelierFilter(data ?? null);
   if (loading || !data) return <Loading />;
   // Les dernières mesures relevées par chaque atelier
   const ws = data.workshops.filter((w) => f.current === 'all' || w.id === f.current);
-  const blocks = ws.map((w) => ({ w, m: data.measures.find((x) => x.workshop_id === w.id) })).filter((b) => b.m || !f.multi);
+  const blocks = ws.map((w) => ({ w, list: data.measures.filter((x) => x.workshop_id === w.id) })).filter((b) => b.list.length || !f.multi);
   return (
     <div className="flex flex-col gap-4">
       <TopBar icon={Ruler} tone="teal" title="Mes mesures" />
       {f.chips}
-      {blocks.some((b) => b.m) ? blocks.map(({ w, m }) => m && (
+      {blocks.some((b) => b.list.length) ? blocks.map(({ w, list }) => list.length > 0 && (
         <div key={w.id} className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-2 text-sm text-muted">{f.multi && <WsTag name={w.name} />}<span>Relevées le {dateFr(m.taken_at)}</span></div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {MEASURES.filter(([k]) => m.values[k] != null).map(([k, l]) => <div key={k} className="rounded-xl border border-[#CCFBF1] bg-[#F0FDFA] p-3"><div className="text-xs text-muted">{l}</div><div className="text-lg font-extrabold tabular-nums">{m.values[k]} <span className="text-xs font-medium text-muted">cm</span></div></div>)}
-          </div>
+          {f.multi && <div><WsTag name={w.name} /></div>}
+          <ClientFiches list={list} />
         </div>
       )) : <Empty icon={Ruler} tone="teal">{f.multi ? 'Aucun de vos ateliers n\'a encore enregistré vos mesures.' : 'Votre atelier n\'a pas encore enregistré vos mesures.'}</Empty>}
       <Notice>Vos mesures sont privées : chaque atelier ne voit que celles qu'il a prises. Pour les modifier, demandez une nouvelle prise de mesures.</Notice>
