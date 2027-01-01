@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Check, Ruler, Shirt, Sparkles, PackageCheck, Handshake, type LucideIcon, MessageCircle, Plus, Trash2, Pencil, Undo2, ReceiptText, FileText, Scissors, ShoppingBag } from 'lucide-react';
+import { Camera, Check, Ruler, Shirt, Sparkles, PackageCheck, Handshake, type LucideIcon, MessageCircle, Plus, Trash2, Pencil, Undo2, ReceiptText, FileText, Scissors, ShoppingBag } from 'lucide-react';
 import { supabase, errMsg } from '../../lib/supabase';
 import { must, useAuth, useLoad } from '../../lib/auth';
 import { appUrl, dateFr, money, STEPS } from '../../lib/format';
 import { TONES, STEP_TONES, tile3d } from '../../lib/tones';
-import { paidOf, type Client, type Order, type OrderPayment, type Quote } from '../../lib/types';
+import { paidOf, type Client, type Measurement, type Order, type OrderPayment, type Quote } from '../../lib/types';
+import { genreLabel, groupFiches } from '../../lib/measures';
+import { extrasReady, uploadPhoto, type PhotoKind } from '../../lib/photos';
+import { OrderFiche, OrderPhotos } from '../../components/OrderExtras';
 import { Avatar, Button, Card, Chips, Empty, Field, Input, KV, List, Loading, Notice, Pill, Row, Section, Select, Sheet, Steps, Tilt, TopBar, WhatsAppSheet, useToast } from '../../components/ui';
 import { stepPill } from './Home';
 import { orderReceipt, ReceiptSheet } from '../../components/ReceiptSheet';
@@ -208,6 +211,12 @@ export function OrderDetail() {
           {rest > 0 && canWrite && <Button variant="soft" className="mt-3 w-full" onClick={() => { setAmount(String(rest)); setPayOpen(true); }}><Plus className="h-4 w-4" />Enregistrer un paiement</Button>}
         </Card>
       </div>
+      {'photos' in o && (
+        <div className="grid gap-5 md:grid-cols-2">
+          <OrderFiche order={o} canWrite={canWrite} onSaved={reload} />
+          <OrderPhotos order={o} workshopId={o.workshop_id} canWrite={canWrite} onSaved={reload} />
+        </div>
+      )}
       {isOwner && canWrite && <Button variant="danger" className="self-start" onClick={() => setDel({ kind: 'order' })}><Trash2 className="h-4 w-4" />Supprimer la commande</Button>}
       <Sheet open={editOpen} onClose={() => setEditOpen(false)} title={`Modifier ${o.number}`}>
         <form onSubmit={saveEdit} className="flex flex-col gap-4">
@@ -261,14 +270,31 @@ export function OrderNew() {
   const quoteId = sp.get('devis');
   const [f, setF] = useState({ client: sp.get('client') ?? '', title: sp.get('modele') ?? '', fabric: '', price: sp.get('prix') ?? '', due: '', deposit: sp.get('avance') ?? '', method: 'Espèces' });
   const [busy, setBusy] = useState(false);
+  const [extras, setExtras] = useState(false);
+  const [fiche, setFiche] = useState('');
+  const [pics, setPics] = useState<{ file: File; kind: PhotoKind }[]>([]);
+  useEffect(() => { extrasReady().then(setExtras); }, []);
+  const { data: fiches } = useLoad(async () => {
+    if (!f.client) return [];
+    const { data: m } = await supabase.from('measurements').select('*').eq('client_id', f.client).order('taken_at', { ascending: false });
+    return groupFiches((m ?? []) as Measurement[]).map((g) => g[0]);
+  }, [f.client]);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   if (loading) return <Loading />;
   if (!clients?.length) return <div className="flex flex-col gap-4"><TopBar icon={ShoppingBag} tone="blue" title="Nouvelle commande" back /><Empty>Ajoutez d'abord un client. <button className="font-semibold text-brand-700" onClick={() => nav('/clients/nouveau')}>Nouveau client</button></Empty></div>;
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setBusy(true);
     const price = parseInt(f.price.replace(/\D/g, ''), 10) || 0;
-    const { data, error } = await supabase.from('orders').insert({ workshop_id: workshop!.id, client_id: f.client, quote_id: quoteId || null, title: f.title, fabric: f.fabric, price, due_date: f.due || null }).select().single();
+    const { data, error } = await supabase.from('orders').insert({ workshop_id: workshop!.id, client_id: f.client, quote_id: quoteId || null, title: f.title, fabric: f.fabric, price, due_date: f.due || null, ...(extras && fiche ? { measure_fiche: fiche } : {}) }).select().single();
     if (error) { setBusy(false); return toast(errMsg(error), 'err'); }
+    // Photos facultatives : envoyées après la création (une erreur n'empêche pas la commande)
+    if (extras && pics.length) {
+      try {
+        const photos = [];
+        for (const p of pics) photos.push({ path: await uploadPhoto(workshop!.id, data.id, p.file), kind: p.kind });
+        await supabase.from('orders').update({ photos }).eq('id', data.id);
+      } catch { toast('Commande créée, mais une photo n\'a pas pu être envoyée. Ajoutez-la depuis la commande.', 'err'); }
+    }
     const dep = parseInt(f.deposit.replace(/\D/g, ''), 10) || 0;
     if (dep > 0) await supabase.from('order_payments').insert({ workshop_id: workshop!.id, order_id: data.id, amount: dep, method: f.method, note: 'Avance' });
     setBusy(false); toast(`Commande ${data.number} créée`);
@@ -288,6 +314,29 @@ export function OrderNew() {
         <Field label="Avance reçue (FCFA)"><Input inputMode="numeric" value={f.deposit} onChange={set('deposit')} placeholder="0" /></Field>
         <Field label="Moyen"><Select value={f.method} onChange={set('method')}>{['Espèces', 'Orange Money', 'Wave', 'Moov Money'].map((m) => <option key={m}>{m}</option>)}</Select></Field>
       </div>
+      {extras && (
+        <Card>
+          <div className="mb-1 font-bold">Mesures et photos <span className="text-sm font-medium text-muted">(facultatif)</span></div>
+          <p className="mb-3 text-sm text-muted">Vous pouvez aussi les ajouter plus tard, depuis la commande.</p>
+          <Field label="Fiche de mesures">
+            {fiches?.length
+              ? <Select value={fiche} onChange={(e) => setFiche(e.target.value)}><option value="">Aucune pour l'instant</option>{fiches.map((x) => <option key={x.name} value={x.name}>{x.name}{x.genre ? ` · ${genreLabel(x.genre)}` : ''}</option>)}</Select>
+              : <p className="text-sm text-muted">{f.client ? 'Ce client n\'a pas encore de fiche de mesures.' : 'Choisissez d\'abord le client.'}</p>}
+          </Field>
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            {([['modele', 'Photo du modèle'], ['tissu', 'Photo du tissu']] as [PhotoKind, string][]).map(([kind, label]) => {
+              const n = pics.filter((p) => p.kind === kind).length;
+              return (
+                <label key={kind} className="press flex cursor-pointer flex-col items-center gap-1 rounded-2xl border-2 border-dashed border-brand-300 bg-brand-50 px-2 py-4 text-center text-sm font-semibold text-brand-700">
+                  <Camera className="h-6 w-6" />{label}
+                  <span className="text-xs font-medium text-muted">{n ? `${n} photo${n > 1 ? 's' : ''} choisie${n > 1 ? 's' : ''}` : 'Appareil photo ou galerie'}</span>
+                  <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => { const files = Array.from(e.target.files ?? []); setPics([...pics.filter((p) => p.kind !== kind), ...files.slice(0, 6).map((file) => ({ file, kind }))]); }} />
+                </label>
+              );
+            })}
+          </div>
+        </Card>
+      )}
       <Button type="submit" loading={busy}>Créer la commande</Button>
     </form>
   );

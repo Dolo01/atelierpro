@@ -6,6 +6,7 @@ import { must, useAuth, useLoad } from '../../lib/auth';
 import { dateFr, displayPhone, money, normalizePhone, STEPS } from '../../lib/format';
 import { BODIES, genreLabel, groupFiches } from '../../lib/measures';
 import { BodyMap, FicheTiles } from '../../components/BodyMap';
+import { OrderFiche, OrderPhotos } from '../../components/OrderExtras';
 import { paidOf, type Client, type Measurement, type Order, type OrderPayment, type Quote, type Workshop } from '../../lib/types';
 import { avatarTone, TONES } from '../../lib/tones';
 import { Button, Card, Chips, IconTile, Empty, Tilt, KV, List, Loading, Notice, Pill, Row, Section, Steps, TopBar, useToast } from '../../components/ui';
@@ -232,6 +233,12 @@ export function ClientOrder() {
           {p.map((x) => <KV key={x.id} k={`${x.note || 'Paiement'} · ${dateFr(x.paid_at, { day: 'numeric', month: 'short' })}`} v={money(x.amount)} />)}
         </Card>
       </div>
+      {'photos' in o && (o.measure_fiche || (o.photos?.length ?? 0) > 0) && (
+        <div className="grid gap-4 md:grid-cols-2">
+          <OrderFiche order={o} canWrite={false} />
+          <OrderPhotos order={o} workshopId={o.workshop_id} canWrite={false} />
+        </div>
+      )}
       {c && (
         <div className="grid grid-cols-2 gap-2">
           <a href={c.call}><Button variant="ghost" className="w-full"><Phone className="h-4 w-4" />Appeler</Button></a>

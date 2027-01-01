@@ -18,6 +18,7 @@ export interface Quote extends Authored {
 export interface Order extends Authored {
   id: string; workshop_id: string; client_id: string; quote_id: string | null; number: string; title: string; fabric: string;
   price: number; step: number; due_date: string | null; created_at: string; updated_at: string;
+  measure_fiche?: string | null; photos?: { path: string; kind: 'modele' | 'tissu' }[];
 }
 export interface OrderPayment extends Authored { id: string; order_id: string; workshop_id: string; amount: number; method: string; note: string; paid_at: string; receipt_no: string | null }
 export interface Appointment extends Authored { id: string; workshop_id: string; client_id: string | null; starts_at: string; purpose: string }
