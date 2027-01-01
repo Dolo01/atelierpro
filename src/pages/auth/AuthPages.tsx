@@ -1,3 +1,4 @@
+import { PartyPopper } from 'lucide-react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { supabase, errMsg } from '../../lib/supabase';
@@ -10,7 +11,15 @@ function AuthFrame({ eyebrow, title, subtitle, children }: { eyebrow: string; ti
     <div className="min-h-full bg-white md:grid md:grid-cols-2">
       <div className="relative flex min-h-[260px] flex-col justify-end overflow-hidden bg-cover bg-center p-6 text-white md:min-h-screen md:p-12"
         style={{ backgroundImage: 'linear-gradient(180deg, rgba(15,30,61,.15), rgba(29,78,216,.88)), url(/login-hero.jpg)' }}>
-        <div className="flex items-center gap-2.5"><img src="/logo.svg" alt="" className="h-10 w-10 rounded-xl ring-2 ring-white" /><span className="text-xs font-bold uppercase tracking-widest">{eyebrow}</span></div>
+        <div className="flex items-center gap-2.5"><img src="/logo.png" alt="" className="h-12 w-12 drop-shadow-[0_10px_14px_rgba(0,0,0,0.45)]" /><span className="text-xs font-bold uppercase tracking-widest">{eyebrow}</span>
+          {/* En janvier 2027 : vœux de bonne année */}
+          {new Date() < new Date('2027-02-01T00:00:00Z') && new Date().getFullYear() === 2027 && (
+            <span className="rise ml-auto inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-extrabold backdrop-blur"
+              style={{ boxShadow: 'inset 0 1px 0 rgba(255,255,255,.35)' }}>
+              <PartyPopper className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />Bonne année <span className="text-amber-300">2027</span>
+            </span>
+          )}
+        </div>
         <h1 className="mt-3 max-w-md text-3xl font-extrabold leading-tight md:text-4xl">{title}</h1>
         {subtitle && <p className="mt-2 max-w-md text-sm text-white/85 md:text-base">{subtitle}</p>}
       </div>

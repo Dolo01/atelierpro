@@ -32,7 +32,11 @@ input[type="date"], input[type="time"] { min-height: 48px; }
 @keyframes ap-ring { 0%,84%,100% { transform: rotate(0) } 87% { transform: rotate(14deg) } 90% { transform: rotate(-12deg) } 93% { transform: rotate(8deg) } 96% { transform: rotate(-4deg) } }
 @keyframes ap-bob { 50% { transform: translateY(-6px) rotate(-3deg); } }
 @keyframes ap-thread { to { background-position: 0 24px; } }
+/* Confettis du message de bonne année */
+.confetti { position: absolute; top: -20px; border-radius: 2px; opacity: .9; animation: ap-confetti linear infinite; }
+@keyframes ap-confetti { 0% { transform: translateY(0) rotate(0); } 100% { transform: translateY(110vh) rotate(540deg); } }
 @media (prefers-reduced-motion: reduce) {
+  .confetti { display: none; }
   .rise, .rise > *, .bar3d, .pop, .pulse3d, .bell, .bob, .spin-thread { animation: none !important; }
   .press, .tabpop { transition: none; }
 }

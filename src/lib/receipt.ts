@@ -32,7 +32,7 @@ function rr(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: n
 }
 
 async function logo(): Promise<HTMLImageElement | null> {
-  return new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = '/pwa-192.png'; });
+  return new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = '/logo.png'; });
 }
 
 export async function renderReceipt(d: ReceiptData): Promise<Blob> {

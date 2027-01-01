@@ -23,7 +23,7 @@ self.addEventListener('push', (event) => {
     await self.registration.showNotification(d.title || 'AtelierPro', {
       body: d.body || 'Vous avez une nouvelle notification',
       icon: '/pwa-192.png',
-      badge: '/pwa-192.png',
+      badge: '/badge-96.png',
       tag: d.tag || undefined,
       data: { url: d.url || '/' }
     });
