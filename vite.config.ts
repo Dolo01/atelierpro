@@ -28,7 +28,7 @@ export default defineConfig({
         importScripts: ['push-sw.js'],
         globPatterns: ['**/*.{js,css,html,svg,png,jpg,webp,woff2}'],
         // Le module PDF (~700 Ko) n'est téléchargé que si l'on demande un PDF : pas au démarrage.
-        globIgnores: ['**/jspdf*', '**/html2canvas*', '**/purify*', '**/index.es-*']
+        globIgnores: ['**/avatars/homme.webp', '**/avatars/femme.webp', '**/jspdf*', '**/html2canvas*', '**/purify*', '**/index.es-*']
       }
     })
   ]
