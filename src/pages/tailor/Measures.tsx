@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router-dom';
 import { Plus, Ruler, Trash2, Check, PencilLine } from 'lucide-react';
 import { supabase, errMsg } from '../../lib/supabase';
@@ -10,7 +10,7 @@ import { BodyMap, FicheTiles, MeasurePopup } from '../../components/BodyMap';
 import { Button, Card, Chips, Empty, Field, Input, List, Loading, Notice, Pill, Row, Section, Sheet, TopBar, useToast } from '../../components/ui';
 import { useCanManage } from './Clients';
 
-interface Draft { name: string; genre: Genre; vals: Record<string, string>; libres: { l: string; v: string }[] }
+interface Draft { prise: string; name: string; genre: Genre; vals: Record<string, string>; libres: { l: string; v: string }[] }
 
 const num = (s: string) => { const n = parseFloat(s.replace(',', '.')); return !isNaN(n) && n > 0 ? Math.round(n * 10) / 10 : null; };
 
@@ -33,49 +33,54 @@ export function ClientMeasures() {
   const [input, setInput] = useState('');
   const [libre, setLibre] = useState<{ l: string; v: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const saved = useRef(false);
 
   if (loading || !data) return <Loading />;
   const title = `Mesures · ${data.c.full_name}`;
   const lastGenre = (groups.find((g) => g[0].genre)?.[0].genre ?? 'F') as Genre;
   const group = groups.find((g) => g[0].name.toLowerCase() === active) ?? groups[0];
 
-  const openNew = () => setDraft({ name: '', genre: lastGenre, vals: {}, libres: [] });
+  const newPrise = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
+  const openNew = () => setDraft({ prise: newPrise(), name: '', genre: lastGenre, vals: {}, libres: [] });
   const openEdit = (f: Fiche) => {
     const genre = f.genre ?? lastGenre;
     const keys = new Set(BODIES[genre].defs.map((d) => d.k));
     const vals: Record<string, string> = {}; const libres: Draft['libres'] = [];
     f.items.forEach((it) => { if (!it.libre && keys.has(it.k)) vals[it.k] = String(it.v); else libres.push({ l: it.l, v: String(it.v) }); });
-    setDraft({ name: f.name, genre, vals, libres });
+    setDraft({ prise: newPrise(), name: f.name, genre, vals, libres });
   };
 
   // Saisie d'un point : enregistre puis passe au point suivant encore vide
   const pick = (k: string) => { setSel(k); setInput(draft?.vals[k] ?? ''); };
-  const saveOne = (e?: FormEvent) => {
-    e?.preventDefault();
-    if (!draft || !sel) return;
-    const n = num(input);
-    if (input.trim() && n == null) return toast('Entrez un nombre en centimètres.', 'err');
-    const vals = { ...draft.vals }; if (n == null) delete vals[sel]; else vals[sel] = String(n);
-    setDraft({ ...draft, vals });
-    const defs = BODIES[draft.genre].defs; const i = defs.findIndex((d) => d.k === sel);
-    const next = [...defs.slice(i + 1), ...defs.slice(0, i)].find((d) => !vals[d.k]);
-    if (n != null && next) { setSel(next.k); setInput(''); } else setSel(null);
-  };
-
-  const saveFiche = async () => {
-    if (!draft) return;
-    const name = draft.name.trim() || DEFAULT_FICHE;
-    const values: Record<string, number | string> = { _fiche: name, _genre: draft.genre };
-    BODIES[draft.genre].defs.forEach((d) => { const n = num(draft.vals[d.k] ?? ''); if (n != null) values[d.k] = n; });
-    draft.libres.forEach((x) => { const n = num(x.v); if (x.l.trim() && n != null) values[libreKey(x.l)] = n; });
-    if (Object.keys(values).length <= 2) return toast('Saisissez au moins une mesure.', 'err');
+  // Chaque mesure est enregistrée tout de suite : une ligne par enregistrement, toutes avec le même
+  // identifiant de prise (_prise) ; l'historique ne garde que la dernière ligne de chaque prise.
+  const persist = async (d: Draft, what: string) => {
+    const name = d.name.trim() || DEFAULT_FICHE;
+    const values: Record<string, number | string> = { _fiche: name, _genre: d.genre, _prise: d.prise };
+    BODIES[d.genre].defs.forEach((x) => { const n = num(d.vals[x.k] ?? ''); if (n != null) values[x.k] = n; });
+    d.libres.forEach((x) => { const n = num(x.v); if (x.l.trim() && n != null) values[libreKey(x.l)] = n; });
     setBusy(true);
     const { error } = await supabase.from('measurements').insert({ workshop_id: workshop!.id, client_id: id, values });
     setBusy(false);
     if (error) return toast(errMsg(error), 'err');
-    toast(`Fiche « ${name} » enregistrée.`);
-    setActive(name.toLowerCase()); setDraft(null); reload();
+    saved.current = true;
+    toast(`${what} : enregistré.`);
   };
+  const update = (d: Draft, what: string) => { setDraft(d); void persist(d, what); };
+
+  const saveOne = (e?: FormEvent) => {
+    e?.preventDefault();
+    if (!draft || !sel) return;
+    const n = num(input);
+    if (n == null) return toast('Entrez un nombre en centimètres.', 'err');
+    const vals = { ...draft.vals, [sel]: String(n) };
+    const def = BODIES[draft.genre].defs.find((d) => d.k === sel)!;
+    update({ ...draft, vals }, def.l);
+    const defs = BODIES[draft.genre].defs; const i = defs.findIndex((d) => d.k === sel);
+    const next = [...defs.slice(i + 1), ...defs.slice(0, i)].find((d) => !vals[d.k]);
+    if (next) { setSel(next.k); setInput(''); } else setSel(null);
+  };
+  const finish = () => { setDraft(null); setSel(null); if (saved.current) { if (draft) setActive((draft.name.trim() || DEFAULT_FICHE).toLowerCase()); reload(); } saved.current = false; };
 
   // ---------- Saisie ----------
   if (draft) {
@@ -85,38 +90,33 @@ export function ClientMeasures() {
     const sugg = FICHE_SUGGEST[draft.genre].filter((s) => s.toLowerCase() !== draft.name.trim().toLowerCase());
     return (
       <div className="flex max-w-2xl flex-col gap-4">
-        <TopBar icon={Ruler} tone="teal" title={title} back />
+        <TopBar icon={Ruler} tone="teal" title={title} right={<Button size="sm" loading={busy} onClick={finish}><Check className="h-4 w-4" />Terminé</Button>} />
         <Card>
-          <Field label="Nom de la fiche"><Input value={draft.name} placeholder="Ex. Boubou, Pantalon, Robe…" onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></Field>
-          <div className="mt-2 flex flex-wrap gap-1.5">{sugg.map((s) => <button key={s} type="button" className="press rounded-full border border-line bg-white px-3 py-1 text-xs font-semibold text-slate-700" onClick={() => setDraft({ ...draft, name: s })}>{s}</button>)}</div>
+          <Field label="Nom de la fiche"><Input value={draft.name} placeholder="Ex. Boubou, Pantalon, Robe…" onChange={(e) => setDraft({ ...draft, name: e.target.value })} onBlur={() => { if (saved.current) void persist(draft, 'Nom de la fiche'); }} /></Field>
+          <div className="mt-2 flex flex-wrap gap-1.5">{sugg.map((s) => <button key={s} type="button" className="press rounded-full border border-line bg-white px-3 py-1 text-xs font-semibold text-slate-700" onClick={() => (saved.current ? update({ ...draft, name: s }, 'Nom de la fiche') : setDraft({ ...draft, name: s }))}>{s}</button>)}</div>
           <div className="mt-4 flex items-center justify-between gap-3">
-            <Chips value={draft.genre} onChange={(g) => { setDraft({ ...draft, genre: g }); setSel(null); }} options={[['H', 'Homme'], ['F', 'Femme']]} />
+            <Chips value={draft.genre} onChange={(g) => { setSel(null); if (saved.current) update({ ...draft, genre: g }, 'Type de tenue'); else setDraft({ ...draft, genre: g }); }} options={[['H', 'Homme'], ['F', 'Femme']]} />
             <span className="text-sm font-bold text-muted tabular-nums">{done} / {defs.length}</span>
           </div>
         </Card>
-        <p className="text-sm text-muted">Touchez un point sur le corps ou une tuile, tapez la valeur, puis « Enregistrer ». « Autres » ajoute une mesure libre.</p>
+        <p className="text-sm text-muted">Touchez un point sur le corps ou une tuile, tapez la valeur, puis « Enregistrer » : la mesure est enregistrée tout de suite. « Autres » ajoute une mesure libre.</p>
         <BodyMap genre={draft.genre} values={draft.vals} sel={sel} onPick={pick} onOther={() => setLibre({ l: '', v: '' })} />
 
         <Section title="Mesures libres" action={<Button size="sm" variant="ghost" onClick={() => setLibre({ l: '', v: '' })}><Plus className="h-4 w-4" />Ajouter</Button>}>
           {draft.libres.length ? <List>{draft.libres.map((x, i) => (
-            <Row key={i} title={x.l} subtitle={`${x.v} cm`} right={<button type="button" aria-label={`Retirer ${x.l}`} className="grid h-9 w-9 place-items-center rounded-lg text-red-600 hover:bg-red-50" onClick={() => setDraft({ ...draft, libres: draft.libres.filter((_, j) => j !== i) })}><Trash2 className="h-4 w-4" /></button>} />
+            <Row key={i} title={x.l} subtitle={`${x.v} cm`} right={<button type="button" aria-label={`Retirer ${x.l}`} className="grid h-9 w-9 place-items-center rounded-lg text-red-600 hover:bg-red-50" onClick={() => update({ ...draft, libres: draft.libres.filter((_, j) => j !== i) }, 'Changement')}><Trash2 className="h-4 w-4" /></button>} />
           ))}</List> : <p className="text-sm text-muted">Une mesure qui n'est pas sur le corps ? Ajoutez-la avec son nom (ex. Tour de tête, Longueur manche courte).</p>}
         </Section>
 
-        <div className="sticky bottom-24 z-10 flex gap-2 md:bottom-4">
-          <Button type="button" variant="ghost" onClick={() => { setDraft(null); setSel(null); }}>Annuler</Button>
-          <Button type="button" loading={busy} className="flex-1" onClick={saveFiche}><Check className="h-4 w-4" />Enregistrer la fiche</Button>
-        </div>
-
         {selDef && <MeasurePopup genre={draft.genre} label={selDef.l} value={input} onChange={setInput} onSave={() => saveOne()} onClose={() => setSel(null)}
-          onClear={draft.vals[selDef.k] ? () => { setInput(''); const vals = { ...draft.vals }; delete vals[selDef.k]; setDraft({ ...draft, vals }); setSel(null); } : undefined} />}
+          onClear={draft.vals[selDef.k] ? () => { setInput(''); const vals = { ...draft.vals }; delete vals[selDef.k]; update({ ...draft, vals }, 'Changement'); setSel(null); } : undefined} />}
         <Sheet open={!!libre} onClose={() => setLibre(null)} title="Mesure libre">
           {libre && (
             <form className="flex flex-col gap-3" onSubmit={(e) => {
               e.preventDefault();
               if (!libre.l.trim()) return toast('Donnez un nom à la mesure.', 'err');
               if (num(libre.v) == null) return toast('Entrez la valeur en centimètres.', 'err');
-              setDraft({ ...draft, libres: [...draft.libres.filter((x) => x.l.trim().toLowerCase() !== libre.l.trim().toLowerCase()), { l: libre.l.trim(), v: String(num(libre.v)) }] }); setLibre(null);
+              update({ ...draft, libres: [...draft.libres.filter((x) => x.l.trim().toLowerCase() !== libre.l.trim().toLowerCase()), { l: libre.l.trim(), v: String(num(libre.v)) }] }, libre.l.trim()); setLibre(null);
             }}>
               <Field label="Nom de la mesure"><Input autoFocus value={libre.l} placeholder="Ex. Tour de tête" onChange={(e) => setLibre({ ...libre, l: e.target.value })} /></Field>
               <Field label="Valeur (cm)"><Input inputMode="decimal" value={libre.v} onChange={(e) => setLibre({ ...libre, v: e.target.value })} /></Field>

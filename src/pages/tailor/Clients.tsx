@@ -107,7 +107,7 @@ export function ClientDetail() {
   const { data, loading, reload } = useLoad(async () => {
     const [c, m, o, q] = await Promise.all([
       supabase.from('clients').select('*').eq('id', id).single(),
-      supabase.from('measurements').select('*').eq('client_id', id).order('taken_at', { ascending: false }).limit(60),
+      supabase.from('measurements').select('*').eq('client_id', id).order('taken_at', { ascending: false }).limit(400),
       supabase.from('orders').select('*').eq('client_id', id).order('created_at', { ascending: false }),
       supabase.from('quotes').select('*').eq('client_id', id).order('created_at', { ascending: false })
     ]);

@@ -85,7 +85,13 @@ export const libreKey = (label: string) => LIBRE + label.trim();
 /** Regroupe l'historique (le plus récent d'abord) par nom de fiche. */
 export function groupFiches(list: Measurement[]) {
   const map = new Map<string, Fiche[]>();
-  list.forEach((m) => { const f = readFiche(m); const key = f.name.toLowerCase(); map.set(key, [...(map.get(key) ?? []), f]); });
+  const seen = new Set<string>();
+  list.forEach((m) => {
+    // Une prise enregistrée mesure par mesure = plusieurs lignes : on ne garde que la plus récente
+    const prise = (m.values as Record<string, unknown>)._prise;
+    if (typeof prise === 'string') { if (seen.has(prise)) return; seen.add(prise); }
+    const f = readFiche(m); const key = f.name.toLowerCase(); map.set(key, [...(map.get(key) ?? []), f]);
+  });
   return [...map.values()]; // chaque groupe : [dernière prise, prises précédentes…]
 }
 
