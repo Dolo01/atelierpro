@@ -342,6 +342,7 @@ export function AdminSettings() {
       </form>
       <List>
         <Row onClick={() => nav('/admin/journal')} title="Journal des opérations" subtitle="Validations, suspensions, forfaits, réglages" right={<span className="text-muted">›</span>} />
+        <Row onClick={() => nav('/admin/erreurs')} title="Erreurs de l'appli" subtitle="Plantages rencontrés par les utilisateurs" right={<span className="text-muted">›</span>} />
       </List>
       <div className="flex max-w-xl flex-col gap-3"><h2 className="font-bold">Notifications</h2><NotifSettings /></div>
       <div className="flex max-w-xl flex-col gap-3"><h2 className="font-bold">Mon mot de passe</h2><ChangePassword /><Button variant="ghost" onClick={signOut}>Se déconnecter</Button></div>
@@ -369,6 +370,31 @@ export function AdminLogs() {
     <div className="flex flex-col gap-4">
       <TopBar icon={ScrollText} tone="slate" title="Journal des opérations" back />
       {loading ? <Loading /> : data?.length ? <List>{data.map((l) => <Row key={l.id} title={logLabel(l)} subtitle={dateTimeFr(l.created_at)} />)}</List> : <Empty icon={ScrollText} tone="slate">Aucune opération enregistrée.</Empty>}
+    </div>
+  );
+}
+
+interface AppError { id: number; created_at: string; user_id: string | null; message: string; detail: string | null; page: string | null; device: string | null; version: string | null }
+const deviceLabel = (ua: string | null) => !ua ? '' : /iPhone|iPad/.test(ua) ? 'iPhone' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : 'Autre';
+
+/** Erreurs rencontrées par les utilisateurs (envoyées automatiquement par l'appli). */
+export function AdminErrors() {
+  const toast = useToast();
+  const [open, setOpen] = useState<number | null>(null);
+  const { data, loading, reload } = useLoad(async () => must(await supabase.from('app_errors').select('*').order('created_at', { ascending: false }).limit(200)) as AppError[]);
+  const clear = async () => {
+    const { error } = await supabase.from('app_errors').delete().gte('id', 0);
+    if (error) return toast(errMsg(error), 'err');
+    toast('Journal vidé.'); reload();
+  };
+  return (
+    <div className="flex flex-col gap-4">
+      <TopBar icon={ScrollText} tone="orange" title="Erreurs de l'appli" back right={data?.length ? <Button size="sm" variant="ghost" onClick={clear}>Vider</Button> : undefined} />
+      <Notice>Chaque fois qu'un écran plante chez un utilisateur, l'appli l'écrit ici toute seule. Une même erreur chez beaucoup de monde = à corriger en priorité.</Notice>
+      {loading ? <Loading /> : data?.length ? <List>{data.map((e) => (
+        <Row key={e.id} onClick={() => setOpen(open === e.id ? null : e.id)} title={e.message}
+          subtitle={<>{dateTimeFr(e.created_at)} · {e.page || '?'} · {deviceLabel(e.device)}{e.version ? ` · version ${e.version.replace('T', ' ')}` : ''}{open === e.id && e.detail && <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap rounded-lg bg-slate-900 p-2 text-[11px] text-slate-100">{e.detail}</pre>}</>} />
+      ))}</List> : <Empty icon={ScrollText} tone="green">Aucune erreur enregistrée. Tout va bien.</Empty>}
     </div>
   );
 }

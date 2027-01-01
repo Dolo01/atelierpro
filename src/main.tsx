@@ -6,6 +6,10 @@ import App from './App';
 import { AuthProvider } from './lib/auth';
 import { ToastProvider } from './components/ui';
 import './index.css';
+import { installErrorReporting } from './lib/errors';
+import { ErrorBoundary } from './components/ErrorBoundary';
+
+installErrorReporting();
 
 // Nouvelle version : on vérifie au démarrage, à chaque retour dans l'appli et toutes les 30 min,
 // pour que les téléphones ne restent pas sur une ancienne version.
@@ -24,7 +28,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     <BrowserRouter>
       <AuthProvider>
         <ToastProvider>
-          <App />
+          <ErrorBoundary><App /></ErrorBoundary>
         </ToastProvider>
       </AuthProvider>
     </BrowserRouter>

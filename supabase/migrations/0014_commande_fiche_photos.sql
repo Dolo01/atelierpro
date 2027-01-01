@@ -4,6 +4,8 @@
 -- 1) Nouvelles colonnes de la commande
 alter table public.orders add column if not exists measure_fiche text;            -- nom de la fiche (ex. « Boubou »)
 alter table public.orders add column if not exists photos jsonb not null default '[]'::jsonb; -- [{ "path": "...", "kind": "modele" | "tissu" }]
+-- La table orders n'autorise la modification que colonne par colonne (0002) : on ajoute les deux nouvelles
+grant update (measure_fiche, photos) on public.orders to authenticated;
 
 -- 2) Espace de stockage privé des photos : <atelier>/<commande>/<fichier>.jpg
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)

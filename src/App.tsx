@@ -29,6 +29,7 @@ const ClientQuote = lazyNamed(clientPages, 'ClientQuote');
 const ClientQuotes = lazyNamed(clientPages, 'ClientQuotes');
 const AdminHome = lazyNamed(adminPages, 'AdminHome');
 const AdminLogs = lazyNamed(adminPages, 'AdminLogs');
+const AdminErrors = lazyNamed(adminPages, 'AdminErrors');
 const AdminPayment = lazyNamed(adminPages, 'AdminPayment');
 const AdminPayments = lazyNamed(adminPages, 'AdminPayments');
 const AdminPlans = lazyNamed(adminPages, 'AdminPlans');
@@ -168,6 +169,7 @@ export default function App() {
         <Route path="/admin/forfaits" element={<AdminPlans />} />
         <Route path="/admin/reglages" element={<AdminSettings />} />
         <Route path="/admin/journal" element={<AdminLogs />} />
+        <Route path="/admin/erreurs" element={<AdminErrors />} />
         <Route path="/admin/notifications" element={<Notifications />} />
       </Route>
 
