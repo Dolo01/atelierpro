@@ -7,6 +7,8 @@ html, body, #root { height: 100%; }
 html, body { overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { overflow-x: hidden; -webkit-tap-highlight-color: transparent; }
 #root { overflow-x: clip; }
+/* Un cadre ne s'élargit jamais pour faire tenir un long texte : il reste à la largeur de l'écran et le texte se coupe proprement */
+.grid > *, main, section, main > div { min-width: 0; }
 /* iPhone zoome sur un champ dont le texte fait moins de 16 px : on garde 16 px sur téléphone */
 @media (max-width: 767px) { input, select, textarea { font-size: max(16px, 1em); } }
 body { @apply bg-canvas text-ink antialiased; font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif; }
