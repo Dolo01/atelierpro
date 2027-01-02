@@ -60,10 +60,13 @@ const adminNav: NavItem[] = [
 ];
 
 
+const Landing = lazy(() => import('./pages/Landing'));
+
 function Home0() {
   const { session, profile, loading } = useAuth();
   if (loading) return <Loading />;
-  if (!session) return <Navigate to="/connexion" replace />;
+  // Visiteur non connecté : page de présentation (l'appli installée s'ouvre aussi ici, puis se connecte)
+  if (!session) return <Suspense fallback={<Loading />}><Landing /></Suspense>;
   switch (profile?.role) {
     case 'superadmin': return <Navigate to="/admin" replace />;
     case 'tailor_owner': case 'tailor_staff': return <Navigate to="/accueil" replace />;

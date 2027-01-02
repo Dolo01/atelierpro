@@ -54,7 +54,12 @@ input[type="date"], input[type="time"] { min-height: 48px; }
 @keyframes bm-shadow { 0%, 100% { transform: scaleX(1); opacity: 1; } 50% { transform: scaleX(0.96); opacity: 0.85; } }
 .bm-shadow { animation: bm-shadow 4.2s ease-in-out infinite; }
 
+/* Page d'accueil : cartes qui flottent doucement au-dessus de l'image */
+@keyframes lp-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
+.lp-float { animation: lp-float 6s ease-in-out infinite; }
+
 @media (prefers-reduced-motion: reduce) {
+  .lp-float { animation: none !important; }
   .bm-ping, .bm-march, .bm-glow, .bm-breathe, .bm-shadow { animation: none !important; }
   .confetti { display: none; }
   .rise, .rise > *, .bar3d, .pop, .pulse3d, .bell, .bob, .spin-thread { animation: none !important; }
