@@ -198,7 +198,7 @@ export default function Landing() {
                   <Reveal key={p.name} delay={i * 100}>
                     <Tilt3D max={5} className="h-full">
                       <div className={`relative flex h-full flex-col rounded-[28px] p-6 ${star ? 'bg-gradient-to-b from-[#7C3AED] to-[#4C1D95] text-white shadow-[0_40px_60px_-30px_rgba(76,29,149,0.9)]' : 'border border-white bg-white shadow-[0_2px_0_#F1E7D6,0_26px_40px_-30px_rgba(120,53,15,0.45)]'}`}>
-                        {star && <span className="absolute -top-3 left-6 rounded-full bg-gradient-to-b from-[#FCD34D] to-[#F59E0B] px-3 py-1 text-xs font-extrabold text-amber-950 shadow">Le plus choisi</span>}
+                        {star && <span className="absolute -top-3 left-6 rounded-full bg-gradient-to-b from-[#FCD34D] to-[#F59E0B] px-3 py-1 text-xs font-extrabold text-amber-950 shadow">Recommandé</span>}
                         <div className={`text-sm font-bold ${star ? 'text-violet-200' : 'text-violet-700'}`}>{p.name}</div>
                         <div className="mt-2 text-4xl font-extrabold tracking-tight">{fcfa(p.price)}</div>
                         <div className={`text-sm ${star ? 'text-violet-200' : 'text-slate-500'}`}>par mois</div>
