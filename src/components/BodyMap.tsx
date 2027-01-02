@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useScrollLock } from './ui';
 import { BODIES, type Fiche, type Genre } from '../lib/measures';
 
 // Les deux avatars et les icônes sont chargés dès l'ouverture de l'écran des mesures (pas au moment d'afficher la fiche)
@@ -97,6 +98,7 @@ export function MeasurePopup({ genre, label, value, onChange, onSave, onClose, o
   genre: Genre; label: string; value: string; onChange: (v: string) => void; onSave: () => void; onClose: () => void; onClear?: () => void;
 }) {
   const grad = genre === 'H' ? 'from-[#3B8BFF] to-[#1D5FE0]' : 'from-[#9B5CFF] to-[#6D28D9]';
+  useScrollLock(true);
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-slate-900/45 p-6" onClick={onClose}>
       <form role="dialog" aria-label="Enregistrer une mesure" onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); onSave(); }}

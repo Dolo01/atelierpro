@@ -81,7 +81,7 @@ export function Section({ title, action, children }: { title: string; action?: R
 }
 
 export function List({ children }: { children: ReactNode }) {
-  return <div className="card3d rise divide-y divide-line overflow-hidden rounded-3xl">{children}</div>;
+  return <div className="card3d divide-y divide-line overflow-hidden rounded-3xl">{children}</div>;
 }
 export function Row({ left, title, subtitle, right, onClick }: { left?: ReactNode; title: ReactNode; subtitle?: ReactNode; right?: ReactNode; onClick?: () => void }) {
   const C = onClick ? 'button' : 'div';
@@ -154,11 +154,23 @@ export function Steps({ step, light }: { step: number; light?: boolean }) {
   return <div className="flex gap-1.5">{[0, 1, 2, 3, 4].map((i) => <span key={i} className={cx('h-2.5 flex-1 rounded-full transition-colors duration-500', i <= step ? (light ? 'bg-gradient-to-b from-white to-blue-100 shadow-[0_3px_0_rgba(0,0,0,0.2)]' : 'bg-gradient-to-b from-brand-500 to-brand-600 shadow-[0_3px_0_rgba(30,58,138,0.3)]') : (light ? 'bg-white/25 shadow-[inset_0_2px_2px_rgba(0,0,0,0.25)]' : 'bg-slate-100 shadow-[inset_0_2px_2px_rgba(15,23,42,0.1)]'))} />)}</div>;
 }
 
+/** Bloque le défilement de la page derrière une fenêtre ouverte (sinon elle bouge sous le doigt). */
+export function useScrollLock(on: boolean) {
+  useEffect(() => {
+    if (!on) return;
+    const b = document.body.style, y = window.scrollY;
+    const prev = { position: b.position, top: b.top, width: b.width, overflow: b.overflow };
+    b.position = 'fixed'; b.top = `-${y}px`; b.width = '100%'; b.overflow = 'hidden';
+    return () => { b.position = prev.position; b.top = prev.top; b.width = prev.width; b.overflow = prev.overflow; window.scrollTo(0, y); };
+  }, [on]);
+}
+
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+  useScrollLock(open);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 md:items-center" onClick={onClose}>
-      <div className="rise max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 pb-8 shadow-[0_-20px_40px_-20px_rgba(15,23,42,0.5)] md:rounded-3xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={title}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center overscroll-contain bg-slate-900/50 md:items-center" onClick={onClose}>
+      <div className="rise max-h-[90vh] max-h-[90dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-5 shadow-[0_-20px_40px_-20px_rgba(15,23,42,0.5)] md:rounded-3xl" style={{ paddingBottom: 'max(2rem, env(safe-area-inset-bottom))' }} onClick={(e) => e.stopPropagation()} role="dialog" aria-label={title}>
         <div className="mb-4 flex items-center justify-between"><h3 className="text-lg font-extrabold">{title}</h3><button type="button" onClick={onClose} aria-label="Fermer" className="grid h-9 w-9 place-items-center rounded-lg hover:bg-canvas"><X className="h-5 w-5" /></button></div>
         <div className="flex flex-col gap-4">{children}</div>
       </div>
@@ -203,7 +215,7 @@ const reduceMotion = () => typeof window !== 'undefined' && !!window.matchMedia?
 export function Tilt({ children, className, style }: { children: ReactNode; className?: string; style?: React.CSSProperties }) {
   const [p, setP] = useState({ x: 0, y: 0 });
   const move = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (reduceMotion()) return;
+    if (reduceMotion() || e.pointerType !== 'mouse') return; // au doigt (téléphone), la carte reste fixe
     const r = e.currentTarget.getBoundingClientRect();
     setP({ x: (e.clientX - r.left) / r.width - 0.5, y: (e.clientY - r.top) / r.height - 0.5 });
   };
@@ -211,7 +223,7 @@ export function Tilt({ children, className, style }: { children: ReactNode; clas
   return (
     <div style={{ perspective: 800 }} onPointerMove={move} onPointerLeave={reset} onPointerUp={reset}>
       <div className={cx('relative overflow-hidden', className)}
-        style={{ ...style, transform: `rotateX(${4 - p.y * 10}deg) rotateY(${p.x * 12}deg)`, transition: 'transform .35s cubic-bezier(.2,.8,.2,1)' }}>
+        style={{ ...style, transform: p.x || p.y ? `rotateX(${-p.y * 8}deg) rotateY(${p.x * 10}deg)` : undefined, transition: 'transform .35s cubic-bezier(.2,.8,.2,1)' }}>
         <div aria-hidden="true" className="pointer-events-none absolute inset-0"
           style={{ background: `radial-gradient(circle at ${50 + p.x * 60}% ${30 + p.y * 60}%, rgba(255,255,255,.2), transparent 55%)` }} />
         {children}

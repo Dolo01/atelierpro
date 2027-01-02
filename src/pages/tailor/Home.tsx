@@ -97,7 +97,7 @@ export default function TailorHome() {
   const max = Math.max(1, ...days.map((d) => d.v));
 
   return (
-    <div className="rise flex flex-col gap-5">
+    <div className="flex flex-col gap-5">
       <div>
         <div className="text-sm text-muted first-letter:uppercase">{dateFr(new Date(), { weekday: 'long', day: 'numeric', month: 'long' })}</div>
         <h1 className="text-2xl font-extrabold tracking-tight md:text-3xl">Bonjour {profile?.full_name?.split(' ')[0] || ''}</h1>
@@ -154,7 +154,7 @@ export default function TailorHome() {
 
       <Section title="Commandes en cours" action={<button className="text-sm font-semibold text-brand-700" onClick={() => nav('/commandes')}>Tout voir</button>}>
         {open.length ? (
-          <div className="card3d rise divide-y divide-line overflow-hidden rounded-3xl">
+          <div className="card3d divide-y divide-line overflow-hidden rounded-3xl">
             {open.slice(0, 6).map((o) => (
               <button key={o.id} onClick={() => nav(`/commandes/${o.id}`)} className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-canvas">
                 <Avatar name={name(o.client_id)} />

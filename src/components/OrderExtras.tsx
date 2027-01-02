@@ -5,7 +5,7 @@ import { useLoad } from '../lib/auth';
 import { genreLabel, groupFiches } from '../lib/measures';
 import { photoUrls, removePhoto, uploadPhoto, type OrderPhoto, type PhotoKind } from '../lib/photos';
 import type { Measurement, Order } from '../lib/types';
-import { Card, Select, useToast } from './ui';
+import { Card, Select, useScrollLock, useToast } from './ui';
 import { FicheTiles } from './BodyMap';
 
 const KINDS: [PhotoKind, string, string][] = [
@@ -15,6 +15,7 @@ const KINDS: [PhotoKind, string, string][] = [
 
 /** Photo en grand, par-dessus l'écran. */
 function Viewer({ src, onClose }: { src: string; onClose: () => void }) {
+  useScrollLock(true);
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/90 p-4" onClick={onClose} role="dialog" aria-label="Photo">
       <img src={src} alt="" className="max-h-full max-w-full rounded-2xl object-contain" />
